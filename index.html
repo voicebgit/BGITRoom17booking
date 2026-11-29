@@ -468,6 +468,7 @@ errPurpose: "Please select a purpose",
         const json = await res.json();
         existingBookings = json.data || [];
         renderCalendar();
+        if (selectedDate) renderSlots();   // 新增：資料回來後同步更新時段
       }
     } catch (e) {
       console.error("無法取得預約資料:", e);
@@ -644,12 +645,12 @@ async function submitBooking() {
   const endTimeISO =
     `${selectedDate}T${endStr}:00:00+08:00`;
 
-  // 已開始或已過期的時段不能預約
-  if (new Date(startTimeISO).getTime() <= Date.now()) {
+  // 只擋已完全結束的時段；進行中的時段仍可預約
+  if (new Date(endTimeISO).getTime() <= Date.now()) {
     showMsg(
       lang === 'zh'
-        ? '該時段已開始或已過期，請重新選擇。'
-        : 'This slot has already started or expired. Please select another slot.',
+        ? '該時段已結束，請重新選擇。'
+        : 'This slot has already ended. Please select another slot.',
       'error'
     );
     renderSlots();
