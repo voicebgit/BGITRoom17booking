@@ -260,7 +260,7 @@ function filteredBookings(){
   const st=normStatus(b.status);
   if(source!=='closure'){
    if(listMode==='future'&&(st==='cancelled'||endOf(b)<=new Date()))return false;
-   if(listMode==='past7'&&st==='cancelled')return false;
+   if(listMode==='past7'&&(st==='cancelled'||startOf(b)>new Date()))return false;
    if(listMode==='noshow'&&st!=='no_show')return false;
    if(listMode==='cancelled'&&st!=='cancelled')return false;
   }
@@ -317,7 +317,7 @@ function statsScope(){
  const mode=$('statsRange').value,now=new Date();let from='',to='';
  if(mode==='month'){from=dateKey(new Date(now.getFullYear(),now.getMonth(),1));to=dateKey(new Date(now.getFullYear(),now.getMonth()+1,0))}
  if(mode==='3months'){const d=new Date(now.getFullYear(),now.getMonth()-2,1);from=dateKey(d);to=dateKey(new Date(now.getFullYear(),now.getMonth()+1,0))}
- if(mode==='custom'){from=$('statsFrom').value;to=$('statsTo').value}
+ if(mode==='custom'){from=$('statsFrom').value;to=$('statsTo').value;if(from&&to&&to<from){const t=from;from=to;to=t;$('statsFrom').value=from;$('statsTo').value=to}}
  return{mode,from,to,rows:allBookings.filter(b=>{const k=dateKey(startOf(b));return(!from||k>=from)&&(!to||k<=to)})};
 }
 function countBy(rows,fn){const m=new Map();rows.forEach(b=>{const k=fn(b);m.set(k,(m.get(k)||0)+1)});return[...m.entries()].sort((a,b)=>b[1]-a[1])}
@@ -450,6 +450,7 @@ async function handleBatchBlock(){
   }
  }
  if(!slots.length)return showMsg('batchMsg','指定範圍內沒有可扣起嘅未來時段。','error');
+ if(slots.length>100)return showMsg('batchMsg','一次最多扣起 100 個時段（全日會拆段計算），今次有 '+slots.length+' 個，請縮短日期範圍分兩次做。','error');
  if(!confirm('即將批次扣起共 '+slots.length+' 個時段'+(skippedPast?'（已略過 '+skippedPast+' 個過去時段）':'')+'，是否確認執行？'))return;
  const btn=$('batchBtn');btn.disabled=true;btn.textContent='處理中...';
  try{const{res,json}=await api('/admin/action',{method:'POST',body:JSON.stringify({action:'batch_block',slots})});
