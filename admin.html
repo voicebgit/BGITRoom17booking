@@ -23,7 +23,7 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
 .btn-primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}.btn-accent{background:var(--accent);color:#fff}.btn-green{background:var(--ok);color:#fff}.btn-danger{background:var(--danger-soft);color:#a52b2b;border:1px solid #f0b9b9}.btn-sm{min-height:36px;padding:6px 10px;font-size:.82rem;border-radius:9px}.btn:disabled{opacity:.55;cursor:not-allowed}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.quick{margin:2px 0 14px}
 .msg{display:none;border-radius:12px;padding:11px 14px;margin-bottom:14px;font-weight:650}.msg.success{display:block;background:#e3f6ee;color:#0d6749}.msg.error{display:block;background:var(--danger-soft);color:#8f2525}.msg.info{display:block;background:#fff7e8;color:#7a5410}
-.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:13px}table{width:100%;border-collapse:collapse;min-width:920px;font-size:.9rem}th{background:#f0f7f5;color:var(--muted);text-align:left;padding:11px}td{padding:11px;border-top:1px solid #e7efec;vertical-align:middle}tr.cancelled td{opacity:.58}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:13px}table{width:100%;border-collapse:collapse;min-width:920px;font-size:.9rem}th{background:#f0f7f5;color:var(--muted);text-align:left;padding:11px}td{padding:11px;border-top:1px solid #e7efec;vertical-align:middle}tr.cancelled td{opacity:.72}tr.cancelled .row-actions{opacity:1}
 .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.76rem;font-weight:850;white-space:nowrap}.b-public{background:#e3f6ee;color:var(--ok)}.b-internal{background:#ffe9e3;color:#b44a2e}.b-confirmed{background:#e6f0ff;color:#245ca8}.b-checkedin{background:#e3f6ee;color:var(--ok)}.b-noshow{background:#fff1d6;color:var(--warn)}.b-cancelled{background:#eceff1;color:#687782}.b-time{background:var(--soft);color:var(--brand)}
 .code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:900;letter-spacing:.06em;color:var(--brand)}
 .row-actions{display:flex;gap:6px;flex-wrap:wrap;min-width:190px}.loading{text-align:center;color:var(--muted);padding:22px}
@@ -61,6 +61,7 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
    <button class="btn btn-sm" type="button" data-quick="today">今日</button>
    <button class="btn btn-sm" type="button" data-quick="week">未來 7 日</button>
    <button class="btn btn-sm" type="button" data-quick="upcoming">全部未完結</button>
+   <button class="btn btn-sm" type="button" data-quick="cancelled">查看已取消</button>
    <button class="btn btn-sm" type="button" id="refreshBtn">重新整理</button>
   </div>
   <div class="row">
@@ -201,9 +202,11 @@ async function loadBookings(){
 }
 function setQuickFilter(kind,render=true){
  const today=new Date(),key=dateKey(today);
- if(kind==='today'){$('filterFrom').value=key;$('filterTo').value=key}
- if(kind==='week'){const end=new Date(today);end.setDate(end.getDate()+6);$('filterFrom').value=key;$('filterTo').value=dateKey(end)}
- if(kind==='upcoming'){$('filterFrom').value=key;$('filterTo').value=''}
+ if(kind==='cancelled'){$('filterFrom').value='';$('filterTo').value='';$('filterStatus').value='cancelled'}
+ else{$('filterStatus').value='active';
+  if(kind==='today'){$('filterFrom').value=key;$('filterTo').value=key}
+  if(kind==='week'){const end=new Date(today);end.setDate(end.getDate()+6);$('filterFrom').value=key;$('filterTo').value=dateKey(end)}
+  if(kind==='upcoming'){$('filterFrom').value=key;$('filterTo').value=''}}
  if(render)renderTable();
 }
 function filteredBookings(){
