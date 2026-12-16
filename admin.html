@@ -36,7 +36,7 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
 .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}.stat{background:#f6faf9;border:1px solid var(--line);border-radius:14px;padding:14px}.stat span{display:block;color:var(--muted);font-size:.82rem;font-weight:750}.stat strong{display:block;font-size:1.55rem;line-height:1.2;color:var(--brand)}.stat small{color:var(--muted)}
 .stats-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.mini{border:1px solid var(--line);border-radius:14px;padding:14px}.mini h3{font-size:.98rem;margin-bottom:10px}
 .bar-row{display:grid;grid-template-columns:82px 1fr 42px;gap:8px;align-items:center;margin:7px 0;font-size:.86rem}.bar-track{height:12px;background:#e8f0ee;border-radius:99px;overflow:hidden}.bar-fill{height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2));border-radius:99px;min-width:0}
-.rank-table{min-width:560px}.absent-list{display:flex;gap:8px;flex-wrap:wrap;max-height:220px;overflow:auto}.absent-chip{background:#f6faf9;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:.86rem}.absent-chip small{color:var(--muted)}.sort-btn{background:none;border:0;color:inherit;font-weight:850;cursor:pointer;padding:0}
+.rank-table{min-width:560px}.absent-list{display:flex;gap:8px;flex-wrap:wrap;max-height:220px;overflow:auto}.absent-chip{background:#f6faf9;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:.86rem}.absent-chip small{color:var(--muted)}button.absent-chip{cursor:pointer;font:inherit;color:var(--ink)}button.absent-chip:hover,button.absent-chip.active{border-color:var(--brand);background:var(--soft)}.member-detail{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.member-detail h4{margin-bottom:7px}.member-detail ul{list-style:none;display:grid;gap:5px}.member-detail li{display:flex;gap:10px;flex-wrap:wrap;background:#f6faf9;border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:.88rem}.sort-btn{background:none;border:0;color:inherit;font-weight:850;cursor:pointer;padding:0}
 @media(max-width:700px){
 header{padding:14px 14px 24px}header h1{font-size:1.25rem}header p{font-size:.85rem}
 #mainScreen{padding:0 8px;margin-bottom:20px}
@@ -175,7 +175,7 @@ td:nth-child(7){grid-column:1/-1;grid-row:5;margin-top:7px}
    <div><label for="rankSearch">搜尋會員</label><input type="search" id="rankSearch" placeholder="會員號碼"></div>
   </div>
   <p class="hint" id="statsNote"></p>
-  <div class="stats-grid" id="statsCards"></div><div class="mini" style="margin-bottom:14px"><h3 id="newMemberTitle">新會員達 3 次</h3><p class="hint">第一次預約喺所選範圍內、而且範圍內已用滿 3 次或以上嘅公眾會員。</p><div class="absent-list" id="newMemberList"></div></div>
+  <div class="stats-grid" id="statsCards"></div><div class="mini" style="margin-bottom:14px"><h3 id="newMemberTitle">新會員達 3 次</h3><p class="hint">第一次預約喺所選範圍內、而且範圍內已用滿 3 次或以上嘅公眾會員。撳會員號碼可睇返佢所有預約日期時間。</p><div class="absent-list" id="newMemberList"></div><div class="member-detail" id="newMemberDetail" hidden></div></div>
   <div class="stats-cols">
    <div class="mini"><h3>預約性質（未取消）</h3><div id="sourceBars"></div></div>
    <div class="mini"><h3>用途分佈（未取消）</h3><div id="purposeBars"></div></div>
@@ -191,7 +191,7 @@ td:nth-child(7){grid-column:1/-1;grid-row:5;margin-top:7px}
    <div class="mini"><h3>會員重覆使用（範圍內）</h3><div id="repeatBars"></div></div>
    <div class="mini"><h3>每次使用長度</h3><div id="durationBars"></div></div>
   </div>
-  <div class="mini" style="margin-top:14px"><h3 id="absentTitle">範圍內未出現會員</h3><p class="hint">歷史曾作公眾預約、但所選日期範圍內冇未取消預約嘅會員；數字係歷史預約次數（未取消）。</p><div class="absent-list" id="absentList"></div></div>
+  <div class="mini" style="margin-top:14px"><h3 id="absentTitle">範圍內未出現會員</h3><p class="hint">歷史曾作公眾預約、但所選日期範圍內冇未取消預約嘅會員；數字係歷史預約次數（未取消）。</p><div class="absent-list" id="absentList"></div><div class="member-detail" id="absentDetail" hidden></div></div>
   <details class="collapse-box" id="rankDetails"><summary>會員排行榜（只計公眾預約）</summary>
   <div class="table-wrap" style="margin-top:12px"><table class="rank-table"><thead><tr><th>會員號碼</th><th><button class="sort-btn" type="button" data-rank-sort="count">預約次數（未取消）↕</button></th><th><button class="sort-btn" type="button" data-rank-sort="hours">總時數 ↕</button></th><th>最近預約日期</th></tr></thead><tbody id="rankBody"></tbody></table></div></details></div></details>
  </section>
@@ -243,7 +243,8 @@ async function loadBookings(){
 }
 function setListMode(mode,render=true){
  listMode=mode;const today=new Date(),key=dateKey(today);
- document.querySelectorAll('[data-list-mode]').forEach(b=>b.classList.toggle('active',b.dataset.listMode===mode));
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-member-detail]');if(b)showMemberDetail(b.dataset.memberDetail,b.dataset.member,b)});
+document.querySelectorAll('[data-list-mode]').forEach(b=>b.classList.toggle('active',b.dataset.listMode===mode));
  $('filterSource').value='';
  if(mode==='future'){$('filterFrom').value=key;$('filterTo').value=''}
  else if(mode==='past7'){const d=new Date(today);d.setDate(d.getDate()-7);$('filterFrom').value=dateKey(d);$('filterTo').value=key}
@@ -361,7 +362,7 @@ function renderStats(){
  const newKpi=[...rangeCount.entries()].filter(([id,count])=>count>=3&&(!scope.from||firstSeen.get(id)>=scope.from)&&(!scope.to||firstSeen.get(id)<=scope.to)).sort((a,b)=>b[1]-a[1]);
  const cards=[['預約次數',s.effective,'公眾 '+pubCount+'・內部 '+intCount+(s.cancelled?'・已取消 '+s.cancelled:'')],['使用量',s.hours.toFixed(0)+' 小時',s.partyTotal+' 人次'+(s.partyAvg==null?'':'・平均 '+s.partyAvg.toFixed(1)+' 人／次')],['會員出現',present.size+' 位','未出現 '+absent.length+' 位（名單喺下面）'],['新會員達 3 次',newKpi.length+' 位','KPI：新會員用滿 3 次']];
  $('statsCards').innerHTML=cards.map(c=>'<div class="stat"><span>'+esc(c[0])+'</span><strong>'+esc(c[1])+'</strong><small>'+esc(c[2])+'</small></div>').join('');
- $('newMemberTitle').textContent='新會員達 3 次（'+newKpi.length+' 位）';$('newMemberList').innerHTML=newKpi.length?newKpi.map(([id,count])=>'<span class="absent-chip"><strong>'+esc(id)+'</strong> <small>'+count+' 次</small></span>').join(''):'<p class="hint">呢段日期未有新會員用滿 3 次。</p>';
+ $('newMemberTitle').textContent='新會員達 3 次（'+newKpi.length+' 位）';$('newMemberList').innerHTML=newKpi.length?newKpi.map(([id,count])=>'<button type="button" class="absent-chip" data-member-detail="newMemberDetail" data-member="'+esc(id)+'"><strong>'+esc(id)+'</strong> <small>'+count+' 次</small></button>').join(''):'<p class="hint">呢段日期未有新會員用滿 3 次。</p>';
  bars('sourceBars',countBy(eff,b=>({public:'公眾預約',internal:'內部扣起',other:'其他／未分類'}[normSource(b.source)])));
  bars('purposeBars',countBy(eff,b=>purposeText(b.purpose)));
  bars('attendanceBars',[['已預約／使用中',rows.filter(b=>normStatus(b.status)==='confirmed'&&!isDefaultArrived(b)).length],['已使用',s.checked],['未到場',s.noShow],['已取消',s.cancelled]]);
@@ -376,7 +377,7 @@ function renderStats(){
  bars('repeatBars',[['用 1 次',rc.filter(c=>c===1).length],['用 2 次',rc.filter(c=>c===2).length],['用 3 次或以上',rc.filter(c=>c>=3).length]]);
  bars('durationBars',[['1 小時',eff.filter(b=>hoursOf(b)<=1).length],['2 小時',eff.filter(b=>hoursOf(b)>1&&hoursOf(b)<=2).length],['超過 2 小時（舊紀錄）',eff.filter(b=>hoursOf(b)>2).length]]);
  $('absentTitle').textContent='範圍內未出現會員（'+absent.length+' 位）';
- $('absentList').innerHTML=absent.length?absent.map(([id,count])=>'<span class="absent-chip"><strong>'+esc(id)+'</strong> <small>'+count+' 次</small></span>').join(''):'<p class="hint">呢個範圍內所有歷史會員都有出現。</p>';
+ $('absentList').innerHTML=absent.length?absent.map(([id,count])=>'<button type="button" class="absent-chip" data-member-detail="absentDetail" data-member="'+esc(id)+'"><strong>'+esc(id)+'</strong> <small>'+count+' 次</small></button>').join(''):'<p class="hint">呢個範圍內所有歷史會員都有出現。</p>';
  const ranking=memberRanking(rows).filter(r=>r.count>0);
  $('rankBody').innerHTML=ranking.length?ranking.map(r=>'<tr><td data-label="會員"><strong>'+esc(r.memberId)+'</strong></td><td data-label="次數">'+r.count+'</td><td data-label="時數">'+r.hours.toFixed(1)+'</td><td data-label="最近預約">'+esc(dateKey(r.latest))+'</td></tr>').join(''):'<tr><td colspan="4" class="loading">暫無符合條件嘅公眾會員資料。</td></tr>';
 }
@@ -475,8 +476,18 @@ function exportExcel(){
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),'預約記錄');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(statsRows),'統計');
  XLSX.writeFile(wb,'PartyRoom_預約紀錄_'+from+'_至_'+to+'.xlsx');
 }
+function showMemberDetail(targetId,memberId,btn){
+ const box=$(targetId),wasOpen=!box.hidden&&box.dataset.member===memberId;
+ document.querySelectorAll('[data-member-detail]').forEach(b=>b.classList.remove('active'));
+ if(wasOpen){box.hidden=true;box.dataset.member='';return}
+ btn.classList.add('active');box.dataset.member=memberId;
+ const rows=allBookings.filter(b=>normSource(b.source)==='public'&&String(b.memberId??'').trim()===memberId).sort((a,b)=>startOf(b)-startOf(a));
+ box.innerHTML='<h4>會員 '+esc(memberId)+' 嘅預約（'+rows.length+' 筆，最新在前）</h4><ul>'+rows.map(b=>{const st=startOf(b),en=endOf(b);return '<li><strong>'+esc(dateKey(st))+'（'+'日一二三四五六'[st.getDay()]+'）</strong><span>'+pad(st.getHours())+':00 - '+pad(en.getHours())+':00</span><span>'+esc(purposeText(b.purpose))+'</span><span>'+esc(statusText(normStatus(b.status),b))+'</span>'+(b.bookingCode?'<span class="code">'+esc(b.bookingCode)+'</span>':'')+'</li>'}).join('')+'</ul>';
+ box.hidden=false;
+}
 /* ===== 事件 ===== */
 $('loginBtn').addEventListener('click',doLogin);$('adminPassword').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});$('logoutBtn').addEventListener('click',doLogout);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-member-detail]');if(b)showMemberDetail(b.dataset.memberDetail,b.dataset.member,b)});
 document.querySelectorAll('[data-list-mode]').forEach(btn=>btn.addEventListener('click',()=>setListMode(btn.dataset.listMode)));
 ['searchText','filterFrom','filterTo','filterSource'].forEach(id=>$(id).addEventListener('input',renderTable));
 $('clearFilterBtn').addEventListener('click',()=>{$('searchText').value='';setListMode('future')});
