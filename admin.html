@@ -180,7 +180,7 @@ async function doLogin(){
  finally{btn.disabled=false;btn.textContent='登入'}
 }
 function doLogout(){clearToken();allBookings=[];$('adminPassword').value='';showLogin()}
-function enterAdmin(){showMain();const now=new Date();internalYear=now.getFullYear();internalMonth=now.getMonth();setQuickFilter('today',false);renderInternalCalendar();loadBookings()}
+function enterAdmin(){showMain();const now=new Date();internalYear=now.getFullYear();internalMonth=now.getMonth();setQuickFilter('upcoming',false);renderInternalCalendar();loadBookings()}
 async function loadBookings(){
  $('bookingBody').innerHTML='<tr><td colspan="9" class="loading">載入中...</td></tr>';
  try{const{res,json}=await api('/admin/bookings');if(!res.ok||json.status!=='success'||!Array.isArray(json.data))throw new Error(json.message||'載入失敗');
