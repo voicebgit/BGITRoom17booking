@@ -36,7 +36,7 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
 .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}.stat{background:#f6faf9;border:1px solid var(--line);border-radius:14px;padding:14px}.stat span{display:block;color:var(--muted);font-size:.82rem;font-weight:750}.stat strong{display:block;font-size:1.55rem;line-height:1.2;color:var(--brand)}.stat small{color:var(--muted)}
 .stats-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.mini{border:1px solid var(--line);border-radius:14px;padding:14px}.mini h3{font-size:.98rem;margin-bottom:10px}
 .bar-row{display:grid;grid-template-columns:82px 1fr 42px;gap:8px;align-items:center;margin:7px 0;font-size:.86rem}.bar-track{height:12px;background:#e8f0ee;border-radius:99px;overflow:hidden}.bar-fill{height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2));border-radius:99px;min-width:0}
-.rank-table{min-width:760px}.sort-btn{background:none;border:0;color:inherit;font-weight:850;cursor:pointer;padding:0}
+.rank-table{min-width:560px}.absent-list{display:flex;gap:8px;flex-wrap:wrap;max-height:220px;overflow:auto}.absent-chip{background:#f6faf9;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:.86rem}.absent-chip small{color:var(--muted)}.sort-btn{background:none;border:0;color:inherit;font-weight:850;cursor:pointer;padding:0}
 @media(max-width:700px){.card{padding:16px}.header-inner{align-items:flex-start}table{min-width:0}.table-wrap{border:0;overflow:visible}thead{display:none}tbody,tr,td{display:block}tr{border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:10px;background:#fff}td{border:0;padding:5px 0;display:grid;grid-template-columns:92px 1fr;gap:10px}td:before{content:attr(data-label);color:var(--muted);font-weight:800;font-size:.8rem}.row-actions{min-width:0}.rank-table{min-width:0}.bar-row{grid-template-columns:70px 1fr 38px}}
 .collapse-box>summary{cursor:pointer;font-size:1.25rem;font-weight:800;color:var(--ink);list-style:none}.collapse-box>summary::-webkit-details-marker{display:none}.collapse-box>summary::after{content:" ＋";color:var(--brand)}.collapse-box[open]>summary::after{content:" －"}#rankDetails>summary{font-size:1.05rem;margin-top:18px}
 </style>
@@ -141,20 +141,18 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
    <div><label for="statsRange">統計範圍</label><select id="statsRange"><option value="all">全部</option><option value="month">本月</option><option value="3months">最近 3 個月</option><option value="custom">自訂日期</option></select></div>
    <div><label for="statsFrom">統計開始日期</label><input type="date" id="statsFrom" disabled></div>
    <div><label for="statsTo">統計結束日期</label><input type="date" id="statsTo" disabled></div>
-   <div><label for="rankSearch">搜尋會員排行榜</label><input type="search" id="rankSearch" placeholder="會員號碼"></div>
+   <div><label for="rankSearch">搜尋會員</label><input type="search" id="rankSearch" placeholder="會員號碼"></div>
   </div>
   <p class="hint" id="statsNote"></p>
   <div class="stats-grid" id="statsCards"></div>
   <div class="stats-cols">
-   <div class="mini"><h3>來源分佈</h3><div id="sourceBars"></div></div>
-   <div class="mini"><h3>用途分佈</h3><div id="purposeBars"></div></div>
-   <div class="mini"><h3>星期熱門程度</h3><div id="weekdayBars"></div></div>
-   <div class="mini"><h3>開始時段熱門程度</h3><div id="hourBars"></div></div>
-   <div class="mini"><h3>每月趨勢（最近 6 個月）</h3><div id="monthBars"></div></div>
-   <div class="mini"><h3>到場情況</h3><div id="attendanceBars"></div></div>
+   <div class="mini"><h3>預約性質（未取消）</h3><div id="sourceBars"></div></div>
+   <div class="mini"><h3>用途分佈（未取消）</h3><div id="purposeBars"></div></div>
+   <div class="mini"><h3>狀態分佈</h3><div id="attendanceBars"></div></div>
   </div>
+  <div class="mini" style="margin-top:14px"><h3 id="absentTitle">範圍內未出現會員</h3><p class="hint">歷史曾作公眾預約、但所選日期範圍內冇未取消預約嘅會員；括號係最近一次預約日期。</p><div class="absent-list" id="absentList"></div></div>
   <details class="collapse-box" id="rankDetails"><summary>會員排行榜（只計公眾預約）</summary>
-  <div class="table-wrap" style="margin-top:12px"><table class="rank-table"><thead><tr><th>會員號碼</th><th><button class="sort-btn" type="button" data-rank-sort="count">預約次數 ↕</button></th><th><button class="sort-btn" type="button" data-rank-sort="hours">總時數 ↕</button></th><th>已到場</th><th>未到</th><th>取消</th><th>最近預約日期</th></tr></thead><tbody id="rankBody"></tbody></table></div></details></div></details>
+  <div class="table-wrap" style="margin-top:12px"><table class="rank-table"><thead><tr><th>會員號碼</th><th><button class="sort-btn" type="button" data-rank-sort="count">預約次數（未取消）↕</button></th><th><button class="sort-btn" type="button" data-rank-sort="hours">總時數 ↕</button></th><th>最近預約日期</th></tr></thead><tbody id="rankBody"></tbody></table></div></details></div></details>
  </section>
 </main>
 <script>
@@ -279,7 +277,7 @@ function memberRanking(rows,ignoreSearch=false){
  rows.filter(b=>normSource(b.source)==='public'&&String(b.memberId??'').trim()).forEach(b=>{
   const id=String(b.memberId).trim(),status=normStatus(b.status);
   if(!map.has(id))map.set(id,{memberId:id,count:0,hours:0,checked_in:0,no_show:0,cancelled:0,latest:null});
-  const r=map.get(id);r.count++;if(status!=='cancelled')r.hours+=hoursOf(b);if(r[status]!==undefined)r[status]++;
+  const r=map.get(id);if(status!=='cancelled'){r.count++;r.hours+=hoursOf(b)}if(r[status]!==undefined)r[status]++;
   if(!r.latest||startOf(b)>r.latest)r.latest=startOf(b);
  });
  let list=[...map.values()];const q=ignoreSearch?'':$('rankSearch').value.trim().toLowerCase();if(q)list=list.filter(r=>r.memberId.toLowerCase().includes(q));
@@ -299,19 +297,22 @@ function computeStats(rows){
 function renderStats(){
  const scope=statsScope(),rows=scope.rows,s=computeStats(rows),eff=s.effectiveRows;
  $('statsFrom').disabled=scope.mode!=='custom';$('statsTo').disabled=scope.mode!=='custom';
- $('statsNote').textContent='口徑：按預約開始日期篩選；舊資料狀態空白當「已確認」；總時數、來源／用途／星期／時段／趨勢只計未取消預約；排行榜只計來源為 public／公眾嘅會員，內部備註唔當會員；人數空白不計入人次平均。'+(scope.from?' 範圍：'+scope.from+' 至 '+(scope.to||'不限')+'。':' 範圍：全部。');
- const cards=[['總預約次數',s.total,'含已取消'],['有效預約',s.effective,'未取消'],['總時數',s.hours.toFixed(1),'小時（未取消）'],['獨立會員數',s.members,'只計公眾'],['今日預約',s.today,'未取消'],['本月預約',s.month,'未取消'],['已到場',s.checked,''],['未到',s.noShow,''],['取消',s.cancelled,''],['未到率',s.noShowRate==null?'—':s.noShowRate.toFixed(1)+'%','未到 ÷（已到場＋未到）'],['有紀錄人次',s.partyTotal,'樣本 '+s.partySample+' 筆'],['平均人數',s.partyAvg==null?'—':s.partyAvg.toFixed(1),'樣本 '+s.partySample+' 筆']];
+ $('statsNote').textContent='口徑：按預約開始日期篩選；舊資料狀態空白當「已確認」；性質／用途／時數只計未取消預約；排行榜同未出現會員只計公眾會員，內部備註唔當會員。'+(scope.from?' 範圍：'+scope.from+' 至 '+(scope.to||'不限')+'。':' 範圍：全部。');
+ const allMembers=new Map();
+ allBookings.filter(b=>normSource(b.source)==='public'&&String(b.memberId??'').trim()).forEach(b=>{const id=String(b.memberId).trim();if(!allMembers.has(id)||startOf(b)>allMembers.get(id))allMembers.set(id,startOf(b))});
+ const present=new Set(eff.filter(b=>normSource(b.source)==='public'&&String(b.memberId??'').trim()).map(b=>String(b.memberId).trim()));
+ const q=$('rankSearch').value.trim().toLowerCase();
+ let absent=[...allMembers.entries()].filter(([id])=>!present.has(id)).sort((a,b)=>b[1]-a[1]);
+ if(q)absent=absent.filter(([id])=>id.toLowerCase().includes(q));
+ const cards=[['範圍內預約次數',s.total,'含已取消'],['有效預約',s.effective,'未取消'],['總時數',s.hours.toFixed(1),'小時（未取消）'],['出現會員',present.size,'只計公眾・未取消'],['未出現會員',absent.length,'歷史曾預約'],['已取消',s.cancelled,'']];
  $('statsCards').innerHTML=cards.map(c=>'<div class="stat"><span>'+esc(c[0])+'</span><strong>'+esc(c[1])+'</strong><small>'+esc(c[2])+'</small></div>').join('');
- bars('sourceBars',countBy(eff,b=>({public:'公眾',internal:'內部',other:'其他／未分類'}[normSource(b.source)])));
+ bars('sourceBars',countBy(eff,b=>({public:'公眾預約',internal:'內部扣起',other:'其他／未分類'}[normSource(b.source)])));
  bars('purposeBars',countBy(eff,b=>purposeText(b.purpose)));
- const wd=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'],wdCounts=wd.map((label,i)=>[label,eff.filter(b=>startOf(b).getDay()===i).length]);
- bars('weekdayBars',[...wdCounts.slice(1),wdCounts[0]]);
- bars('hourBars',countBy(eff,b=>pad(startOf(b).getHours())+':00').sort((a,b)=>a[0].localeCompare(b[0])));
- const months=[];for(let i=5;i>=0;i--){const d=new Date(new Date().getFullYear(),new Date().getMonth()-i,1),prefix=d.getFullYear()+'-'+pad(d.getMonth()+1);months.push([d.getFullYear()+'/'+pad(d.getMonth()+1),eff.filter(b=>dateKey(startOf(b)).startsWith(prefix)).length])}
- bars('monthBars',months);
- bars('attendanceBars',[['已到場',s.checked],['未到',s.noShow],['已取消',s.cancelled],['已確認',rows.filter(b=>normStatus(b.status)==='confirmed').length]]);
- const ranking=memberRanking(rows,true);
- $('rankBody').innerHTML=ranking.length?ranking.map(r=>'<tr><td data-label="會員"><strong>'+esc(r.memberId)+'</strong></td><td data-label="次數">'+r.count+'</td><td data-label="時數">'+r.hours.toFixed(1)+'</td><td data-label="已到場">'+r.checked_in+'</td><td data-label="未到">'+r.no_show+'</td><td data-label="取消">'+r.cancelled+'</td><td data-label="最近預約">'+esc(dateKey(r.latest))+'</td></tr>').join(''):'<tr><td colspan="7" class="loading">暫無符合條件嘅公眾會員資料。</td></tr>';
+ bars('attendanceBars',[['已確認',rows.filter(b=>normStatus(b.status)==='confirmed').length],['已到場',s.checked],['未到',s.noShow],['已取消',s.cancelled]]);
+ $('absentTitle').textContent='範圍內未出現會員（'+absent.length+' 位）';
+ $('absentList').innerHTML=absent.length?absent.map(([id,latest])=>'<span class="absent-chip"><strong>'+esc(id)+'</strong> <small>最近 '+esc(dateKey(latest))+'</small></span>').join(''):'<p class="hint">呢個範圍內所有歷史會員都有出現。</p>';
+ const ranking=memberRanking(rows).filter(r=>r.count>0);
+ $('rankBody').innerHTML=ranking.length?ranking.map(r=>'<tr><td data-label="會員"><strong>'+esc(r.memberId)+'</strong></td><td data-label="次數">'+r.count+'</td><td data-label="時數">'+r.hours.toFixed(1)+'</td><td data-label="最近預約">'+esc(dateKey(r.latest))+'</td></tr>').join(''):'<tr><td colspan="4" class="loading">暫無符合條件嘅公眾會員資料。</td></tr>';
 }
 /* ===== 內部扣起 ===== */
 function renderInternalCalendar(){
