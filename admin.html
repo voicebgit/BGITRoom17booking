@@ -183,6 +183,16 @@ td:nth-child(7){grid-column:1/-1;grid-row:5;margin-top:7px}
    <div class="mini"><h3>用途分佈（未取消）</h3><div id="purposeBars"></div></div>
    <div class="mini"><h3>狀態分佈</h3><div id="attendanceBars"></div></div>
   </div>
+  <h3 style="margin:16px 0 4px">會員使用情況（設施優化參考）</h3>
+  <p class="hint">睇邊種用途用得最多、邊日邊段時間最旺、通常幾多人一齊用，同會員會唔會重覆返嚟。</p>
+  <div class="stats-cols">
+   <div class="mini"><h3>用途使用時數（小時）</h3><div id="purposeHoursBars"></div></div>
+   <div class="mini"><h3>熱門星期（次數）</h3><div id="weekdayBars"></div></div>
+   <div class="mini"><h3>熱門開始時段（次數）</h3><div id="hourBars"></div></div>
+   <div class="mini"><h3>每筆人數分佈（公眾）</h3><div id="partyBars"></div></div>
+   <div class="mini"><h3>會員重覆使用（範圍內）</h3><div id="repeatBars"></div></div>
+   <div class="mini"><h3>每次使用長度</h3><div id="durationBars"></div></div>
+  </div>
   <div class="mini" style="margin-top:14px"><h3 id="absentTitle">範圍內未出現會員</h3><p class="hint">歷史曾作公眾預約、但所選日期範圍內冇未取消預約嘅會員；數字係歷史預約次數（未取消）。</p><div class="absent-list" id="absentList"></div></div>
   <details class="collapse-box" id="rankDetails"><summary>會員排行榜（只計公眾預約）</summary>
   <div class="table-wrap" style="margin-top:12px"><table class="rank-table"><thead><tr><th>會員號碼</th><th><button class="sort-btn" type="button" data-rank-sort="count">預約次數（未取消）↕</button></th><th><button class="sort-btn" type="button" data-rank-sort="hours">總時數 ↕</button></th><th>最近預約日期</th></tr></thead><tbody id="rankBody"></tbody></table></div></details></div></details>
@@ -352,6 +362,16 @@ function renderStats(){
  bars('sourceBars',countBy(eff,b=>({public:'公眾預約',internal:'內部扣起',other:'其他／未分類'}[normSource(b.source)])));
  bars('purposeBars',countBy(eff,b=>purposeText(b.purpose)));
  bars('attendanceBars',[['已預約／使用中',rows.filter(b=>normStatus(b.status)==='confirmed'&&!isDefaultArrived(b)).length],['已使用',s.checked],['未到場',s.noShow],['已取消',s.cancelled]]);
+ const purposeHours={};eff.forEach(b=>{const k=purposeText(b.purpose);purposeHours[k]=(purposeHours[k]||0)+hoursOf(b)});
+ bars('purposeHoursBars',Object.entries(purposeHours).map(([k,v])=>[k,Math.round(v)]).sort((a,b)=>b[1]-a[1]));
+ const wdNames=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'],wdCounts=wdNames.map((label,i)=>[label,eff.filter(b=>startOf(b).getDay()===i).length]);
+ bars('weekdayBars',[...wdCounts.slice(1),wdCounts[0]]);
+ bars('hourBars',countBy(eff,b=>pad(startOf(b).getHours())+':00').sort((a,b)=>a[0].localeCompare(b[0])));
+ const pubEff=eff.filter(b=>normSource(b.source)==='public');
+ bars('partyBars',[1,2,3,4,5,6].map(n=>[n+' 人',pubEff.filter(b=>Number(b.partySize)===n).length]));
+ const rc=[...rangeCount.values()];
+ bars('repeatBars',[['用 1 次',rc.filter(c=>c===1).length],['用 2 次',rc.filter(c=>c===2).length],['用 3 次或以上',rc.filter(c=>c>=3).length]]);
+ bars('durationBars',[['1 小時',eff.filter(b=>hoursOf(b)<=1).length],['2 小時',eff.filter(b=>hoursOf(b)>1&&hoursOf(b)<=2).length],['超過 2 小時（舊紀錄）',eff.filter(b=>hoursOf(b)>2).length]]);
  $('absentTitle').textContent='範圍內未出現會員（'+absent.length+' 位）';
  $('absentList').innerHTML=absent.length?absent.map(([id,count])=>'<span class="absent-chip"><strong>'+esc(id)+'</strong> <small>'+count+' 次</small></span>').join(''):'<p class="hint">呢個範圍內所有歷史會員都有出現。</p>';
  const ranking=memberRanking(rows).filter(r=>r.count>0);
