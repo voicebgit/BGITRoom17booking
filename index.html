@@ -1,813 +1,308 @@
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BG Party Room 預約 (只限12-24歲中心會員且已注冊"TO_MO by 21C"應用程式之人士)</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BG Party Room 預約（只限12-24歲中心會員且已注冊"TO_MO by 21C"應用程式之人士）</title>
 <style>
-  /* ===== 基礎與重置樣式 ===== */
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #f0f2f5; color: #333; line-height: 1.5; }
-  
-  /* ===== 頁首 Header ===== */
-  header { background: #2c3e50; color: white; padding: 20px 60px 20px 20px; text-align: center; position: relative; }
-  header h1 { font-size: 1.6rem; }
-  header p { font-size: 0.9rem; opacity: 0.8; margin-top: 4px; }
-  .lang-btn { position: absolute; top: 14px; right: 14px; background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.5); border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 0.82rem; font-weight: 600; }
-  .lang-btn:hover { background: rgba(255,255,255,0.35); }
-  
-  /* ===== 容器與卡片 ===== */
-  .container { max-width: 720px; margin: 30px auto; padding: 0 16px; }
-  .card { background: white; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-  .card h2 { font-size: 1.1rem; margin-bottom: 16px; color: #2c3e50; border-left: 4px solid #3498db; padding-left: 10px; }
-  
-  /* ===== 日曆元件 ===== */
-  .calendar-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-  .calendar-nav button { background: none; border: 1px solid #ddd; border-radius: 6px; padding: 4px 12px; cursor: pointer; font-size: 1rem; }
-  .calendar-nav span { font-weight: 700; font-size: 1rem; color: #2c3e50; }
-  .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
-  .cal-header { font-size: 0.78rem; font-weight: 700; color: #888; padding: 4px 0; }
-  .cal-day { padding: 8px 4px; border-radius: 8px; font-size: 0.9rem; cursor: default; min-height: 36px; display: flex; align-items: center; justify-content: center; }
-  .cal-day.available { background: #eaf4fb; color: #2980b9; cursor: pointer; font-weight: 600; }
-  .cal-day.available:hover { background: #3498db; color: white; }
-  .cal-day.selected { background: #3498db; color: white; font-weight: 700; }
-  .cal-day.booked { background: #fdecea; color: #e74c3c; cursor: default; }
-  .cal-day.past { color: #ccc; }
-  .cal-legend { display: flex; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
-  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #666; }
-  .legend-dot { width: 14px; height: 14px; border-radius: 4px; }
-  
-  /* ===== 時段選擇按鈕 ===== */
-  .time-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 8px; margin-top: 8px; }
-  .slot-btn { padding: 10px 6px; border: 2px solid #ddd; border-radius: 8px; background: white; font-size: 0.85rem; cursor: pointer; text-align: center; transition: all 0.15s; }
-  .slot-btn:hover:not(.disabled) { border-color: #3498db; color: #3498db; }
-  .slot-btn.selected { border-color: #3498db; background: #3498db; color: white; font-weight: 700; }
-  .slot-btn.disabled { background: #fdecea; border-color: #f5c6c6; color: #e74c3c; cursor: not-allowed; font-size: 0.75rem; }
-  
-  /* ===== 表單元件 ===== */
-  label { display: block; margin-bottom: 6px; font-size: 0.9rem; font-weight: 600; color: #555; }
-  input, select { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 0.95rem; margin-bottom: 16px; background: white; }
-  input:focus, select:focus { outline: none; border-color: #3498db; }
-  
-  .btn { width: 100%; padding: 12px; background: #3498db; color: white; border: none; border-radius: 8px; font-size: 1rem; cursor: pointer; font-weight: 600; transition: background 0.2s; }
-  .btn:hover:not(:disabled) { background: #2980b9; }
-  .btn:disabled { background: #aaa; cursor: not-allowed; }
-  
-  .msg { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 0.9rem; display: none; }
-  .msg.success { background: #d4edda; color: #155724; display: block; }
-  .msg.error { background: #f8d7da; color: #721c24; display: block; }
-  .selected-info { background: #eaf4fb; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; font-size: 0.9rem; color: #2c3e50; display: none; }
-  .selected-info strong { color: #2980b9; }
-
-  /* ===== 條款勾選區塊 ===== */
-  .terms-group { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 18px 0; font-size: 0.9rem; color: #555; }
-  .terms-group input[type="checkbox"] { width: 18px; height: 18px; margin: 0; cursor: pointer; accent-color: #3498db; }
-  .terms-group label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; margin: 0; color: #333; font-weight: normal; }
-  .terms-group a { color: #2980b9; text-decoration: underline; }
-
-  /* ===== 條款 Modal 彈窗樣式 ===== */
-  .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; z-index: 1000; }
-  .modal-card { background: #ffffff; border-radius: 12px; width: 90%; max-width: 500px; max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 10px 25px rgba(0,0,0,0.2); overflow: hidden; color: #333; }
-  .modal-header { padding: 16px 20px; background: #f8f9fa; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
-  .modal-header h3 { font-size: 1.1rem; color: #2c3e50; margin: 0; }
-  .close-btn { font-size: 1.5rem; cursor: pointer; color: #aaa; }
-  .close-btn:hover { color: #333; }
-  .modal-body { padding: 20px; overflow-y: auto; font-size: 0.88rem; line-height: 1.6; }
-  .modal-body h4 { margin: 12px 0 6px 0; color: #e74c3c; }
-  .modal-body ol { padding-left: 20px; margin-bottom: 10px; }
-  .modal-body li { margin-bottom: 6px; }
-  .modal-footer { padding: 12px 20px; background: #f8f9fa; border-top: 1px solid #eee; text-align: right; }
-
-  /* ===== 預約成功 Overlay ===== */
-  .rules-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #0f172a; z-index: 9999; overflow-y: auto; }
-  .rules-overlay.active { display: block; animation: fadeSlideIn 0.35s ease; }
-  @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
-  
-  .rules-inner { max-width: 640px; margin: 0 auto; padding: 32px 20px 48px; }
-  
-  .rules-success-badge { background: #10b981; color: #ffffff; border-radius: 12px; padding: 16px 20px; font-size: 1.25rem; font-weight: 700; text-align: center; margin-bottom: 16px; box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3); }
-  .rules-booking-info { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px 20px; margin-bottom: 20px; color: #f8fafc; font-size: 0.95rem; line-height: 1.8; }
-  .rules-booking-info strong { color: #38bdf8; }
-  
-  .alert-banner { background: rgba(245, 158, 11, 0.15); border: 1px solid #f59e0b; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: flex-start; gap: 12px; }
-  .alert-banner .alert-icon { font-size: 1.5rem; flex-shrink: 0; }
-  .alert-banner .alert-content { color: #fbbf24; font-size: 0.95rem; font-weight: 700; line-height: 1.5; }
-  .alert-banner .alert-content em { display: block; color: #cbd5e1; font-size: 0.82rem; font-style: italic; font-weight: normal; margin-top: 4px; }
-  
-  .rule-item { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 12px; font-size: 0.9rem; line-height: 1.6; color: #f1f5f9; }
-  .rule-icon { font-size: 1.2rem; flex-shrink: 0; margin-top: 2px; }
-  .rule-text { color: #f1f5f9; }
-  .rule-text strong { color: #ffffff; }
-  .rule-text em { display: block; color: #94a3b8; font-size: 0.8rem; font-style: italic; margin-top: 4px; }
-  
-  .rules-footer-note { color: #94a3b8; font-size: 0.8rem; text-align: center; margin: 20px 0; line-height: 1.5; }
-  .rules-back-btn { width: 100%; padding: 16px; background: #0284c7; color: white; border: none; border-radius: 10px; font-size: 1.05rem; cursor: pointer; font-weight: 700; transition: background 0.2s; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4); }
-  .rules-back-btn:hover { background: #0369a1; }
+:root{--bg:#eef6f3;--surface:#fff;--ink:#17324f;--muted:#63798d;--line:#d9e6e1;--brand:#087f8c;--brand2:#0aa6a6;--accent:#ff7a59;--soft:#e6f5f3;--danger:#d64545;--danger-soft:#fdecec;--ok:#12805c;--radius:18px;--shadow:0 10px 30px rgba(23,50,79,.10)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI","PingFang HK","Microsoft JhengHei",sans-serif;background:radial-gradient(circle at 10% 0,#d9f3ec 0,transparent 34%),var(--bg);color:var(--ink);line-height:1.55}
+button,input,select{font:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid rgba(10,166,166,.45);outline-offset:2px}
+header{background:linear-gradient(135deg,#123c5a,#087f8c 62%,#0aa6a6);color:#fff;padding:24px 18px 28px;position:relative;overflow:hidden}
+header:after{content:"";position:absolute;width:280px;height:280px;border:42px solid rgba(255,255,255,.10);border-radius:50%;right:-110px;top:-150px}
+.header-inner{max-width:820px;margin:auto;position:relative;z-index:1}
+.brand-row{display:flex;align-items:center;gap:14px;padding-right:86px}
+.logo{width:64px;height:64px;object-fit:contain;background:#fff;border-radius:16px;padding:4px;flex:0 0 auto}
+h1{font-size:clamp(1.65rem,5vw,2.35rem);line-height:1.15;letter-spacing:.01em}
+.eligibility{display:inline-block;margin-top:8px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);padding:4px 10px;border-radius:999px;font-size:.86rem;font-weight:700}
+.hours{margin-top:14px;font-weight:700}
+.header-info{margin-top:8px;font-size:.9rem;color:#e6f7f5}
+.header-info a{color:#fff;font-weight:800}
+.lang-btn{position:absolute;top:18px;right:18px;z-index:2;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:7px 13px;cursor:pointer;font-weight:700}
+.container{max-width:820px;margin:-14px auto 36px;padding:0 14px;position:relative;z-index:2}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px;box-shadow:var(--shadow);margin-bottom:14px}
+.step{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--muted);font-weight:700;font-size:.9rem;padding:8px 4px;border-radius:11px;text-align:center}
+.step b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#e7eef2;color:var(--muted);flex:0 0 auto}
+.step.active{background:var(--soft);color:var(--brand)}.step.active b{background:var(--brand);color:#fff}
+.step.done{color:var(--ok)}.step.done b{background:var(--ok);color:#fff}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h2{font-size:1.12rem;margin-bottom:14px;display:flex;align-items:center;gap:9px}
+.card h2:before{content:"";width:5px;height:24px;border-radius:99px;background:linear-gradient(var(--brand2),var(--accent))}
+.status{display:none;border-radius:12px;padding:12px 14px;margin-bottom:14px;background:#fff7e8;border:1px solid #f2d49b;color:#7a5410}
+.status.show{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.status.error{background:var(--danger-soft);border-color:#f3bcbc;color:#8f2525}
+.status button{border:0;border-radius:9px;padding:7px 12px;background:var(--brand);color:#fff;font-weight:700;cursor:pointer}
+.calendar-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.calendar-nav button{width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--brand);font-size:1.25rem;cursor:pointer}
+.calendar-nav button:disabled{opacity:.35;cursor:not-allowed}
+.calendar-nav strong{font-size:1.05rem}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-header{text-align:center;font-size:.8rem;font-weight:800;color:var(--muted);padding:5px 0}
+.cal-day{min-height:46px;border:1px solid transparent;border-radius:12px;background:transparent;color:#b5c2cb;font-weight:700;cursor:not-allowed}
+.cal-day.available{background:var(--soft);border-color:#bfe5df;color:var(--brand);cursor:pointer}
+.cal-day.available:hover{border-color:var(--brand2);transform:translateY(-1px)}
+.cal-day.selected{background:var(--brand);color:#fff;border-color:var(--brand)}
+.cal-day.full{background:var(--danger-soft);color:var(--danger);border-color:#f2c3c3}
+.cal-day.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:.84rem}
+.legend span{display:flex;align-items:center;gap:6px}.dot{width:14px;height:14px;border-radius:4px;border:1px solid var(--line)}
+.selected-info{background:var(--soft);border:1px solid #c9e9e4;border-radius:12px;padding:11px 14px;margin-bottom:14px}
+label{display:block;font-weight:750;margin-bottom:6px}
+input,select{width:100%;min-height:48px;padding:11px 12px;border:1px solid #cbd9df;border-radius:12px;background:#fff;color:var(--ink);margin-bottom:15px}
+.time-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:9px}
+.slot-btn{min-height:52px;padding:9px;border:2px solid var(--line);border-radius:13px;background:#fff;color:var(--ink);cursor:pointer;font-weight:750}
+.slot-btn:hover:not(:disabled){border-color:var(--brand2);color:var(--brand)}
+.slot-btn.selected{background:var(--brand);border-color:var(--brand);color:#fff}
+.slot-btn:disabled{background:#f3f5f6;color:#9aabb5;cursor:not-allowed}
+.slot-btn small{display:block;font-size:.72rem;font-weight:650}
+.msg{display:none;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-weight:650}
+.msg.success{display:block;background:#e3f6ee;color:#0d6749}.msg.error{display:block;background:var(--danger-soft);color:#8f2525}
+.terms-group{display:flex;gap:10px;align-items:flex-start;background:#f7faf9;border:1px solid var(--line);border-radius:12px;padding:12px;margin:4px 0 15px}
+.terms-group input{width:20px;height:20px;min-height:20px;margin:2px 0 0;accent-color:var(--brand);flex:0 0 auto}
+.terms-group label{font-weight:500;margin:0}.terms-group a{color:var(--brand);font-weight:750}
+.btn{width:100%;min-height:52px;border:0;border-radius:13px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-size:1rem;font-weight:850;cursor:pointer;box-shadow:0 8px 18px rgba(8,127,140,.22)}
+.btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,32,48,.62);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.modal-overlay.open{display:flex}
+.modal-card{background:#fff;border-radius:18px;width:100%;max-width:540px;max-height:86vh;display:flex;flex-direction:column;overflow:hidden}
+.modal-header,.modal-footer{padding:16px 18px;background:#f5f9f8}.modal-header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.modal-body{padding:18px;overflow-y:auto;font-size:.92rem}.modal-body h4{margin:12px 0 6px;color:var(--brand)}.modal-body ol{padding-left:21px}.modal-body li{margin-bottom:6px}
+.close-btn{border:0;background:transparent;font-size:1.7rem;line-height:1;cursor:pointer;color:var(--muted)}
+.rules-overlay{display:none;position:fixed;inset:0;background:linear-gradient(160deg,#102f49,#075e6b);z-index:9999;overflow-y:auto;color:#fff}
+.rules-overlay.active{display:block}
+.rules-inner{max-width:680px;margin:auto;padding:28px 16px 44px}
+.success-badge{background:#10b981;border-radius:16px;padding:16px;text-align:center;font-size:1.3rem;font-weight:900;box-shadow:0 10px 24px rgba(0,0,0,.18)}
+.booking-code{margin-top:14px;background:#fff;color:var(--ink);border-radius:16px;padding:16px;text-align:center}
+.booking-code span{display:block;color:var(--muted);font-size:.86rem;font-weight:750}.booking-code strong{display:block;font-size:clamp(2rem,10vw,3.2rem);letter-spacing:.14em;color:var(--brand);line-height:1.15;word-break:break-all}
+.rules-booking-info{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:15px 17px;margin:14px 0;line-height:1.8}
+.alert-banner{background:#fff3d6;color:#6b4b00;border-radius:14px;padding:14px 16px;margin-bottom:16px;font-weight:800}
+.alert-banner em{display:block;font-size:.84rem;font-weight:600;margin-top:3px}
+.rules-title{text-align:center;margin:18px 0 14px}.rules-title h2{font-size:1.35rem}.rules-title p{color:#ffd2c7;font-weight:750}
+.rule-item{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);border-radius:13px;padding:12px 14px;margin-bottom:9px;display:flex;gap:11px;font-size:.92rem}
+.rule-icon{flex:0 0 auto}.rule-item em{display:block;color:#c8dde6;font-size:.8rem;margin-top:4px}
+.rules-footer-note{color:#c8dde6;font-size:.82rem;text-align:center;margin:18px 0}
+@media(max-width:560px){header{padding-top:20px}.brand-row{align-items:flex-start;padding-right:76px}.logo{width:54px;height:54px}.card{padding:16px}.steps{gap:4px;padding:7px}.step{font-size:.78rem;gap:4px}.step b{width:23px;height:23px}.cal-day{min-height:44px;border-radius:10px}.calendar-grid{gap:4px}.time-slots{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
-
-<!-- 預約成功顯示頁面 -->
-<div id="rulesOverlay" class="rules-overlay">
-  <div class="rules-inner">
-    <div class="rules-success-badge" id="overlayBadge">✅ 預約成功！</div>
-    
-    <!-- 預約資訊摘要 -->
-    <div class="rules-booking-info" id="overlayBookingInfo"></div>
-    
-    <h2 style="text-align:center; color:#ffffff; font-size:1.25rem; margin: 16px 0 4px 0; font-weight:700;">🎉 BG Party Room</h2>
-    <h3 style="text-align:center; color:#f43f5e; font-size:0.95rem; margin-bottom:20px; font-weight:600;">使用須知及免責聲明 Room Rules & Disclaimer</h3>
-
-    <!-- 高亮截圖提醒 -->
-    <div class="alert-banner">
-      <div class="alert-icon">📸</div>
-      <div class="alert-content">
-        請務必截圖本頁面！到達時請向櫃台當值同事出示截圖以作證明
-        <em>Screenshot this page & show to counter staff for verification</em>
-      </div>
-    </div>
-
-    <!-- 規則與免責條款清單 -->
-    <div class="rules-list">
-      <div class="rule-item">
-        <div class="rule-icon">📱</div>
-        <div class="rule-text">
-          1. 房間部分設施由平行心間2.0計劃贊助。請確保所有使用者均已注冊<strong>「TO_MO by 21C@JC app」會員</strong>（可於 App Store / Play Store 下載），<strong>「限定」開放予 12~24 歲青年</strong>使用。
-          <em>Certain room facilities are generously sponsored by LevelMind@JC 2.0. Please make sure all participants have signed up as "TO_MO by 21C@JC app" members (available on App Store & Play Store). Please note that this service is exclusively for young people aged 12–24.</em>
-        </div>
-      </div>
-
-      <div class="rule-item">
-        <div class="rule-icon">👟</div>
-        <div class="rule-text">
-          2. 入場前請脫鞋並穿著襪子。請提前 5 分鐘到達，<strong>逾時 30 分鐘未到視為放棄預約，則可供他人取代預約。</strong>
-          <em>Remove shoes & wear socks · Arrive 5 mins early · Over 30 mins late will be forfeited.</em>
-        </div>
-      </div>
-
-      <div class="rule-item">
-        <div class="rule-icon">🚭</div>
-        <div class="rule-text">
-          3. 室內<strong>全面禁煙及禁酒</strong>。可自備食物，但<strong>嚴禁榴槤等濃味食物</strong>；地毯區全面禁止飲食。
-          <em>Strictly NO smoking or alcohol · Outside food OK · NO strong-smelling food (e.g. durian) · NO food/drink on carpet.</em>
-        </div>
-      </div>
-
-      <div class="rule-item">
-        <div class="rule-icon">🧹</div>
-        <div class="rule-text">
-          4. 請愛惜設施。<strong>請於預約時段結束前完成清理並離場</strong>，物品須歸位，內有提供垃圾袋，離場時請將垃圾帶至門外垃圾桶棄置。
-          <em>Restore facilities, return all items & dispose of rubbish outside BEFORE booking ends to respect the next user.</em>
-        </div>
-      </div>
-
-      <div class="rule-item">
-        <div class="rule-icon">⚡</div>
-        <div class="rule-text">
-          5. 使用房間時請保持整潔，使用完畢後請將物品歸位並關閉所有設備/電源；如有特別情況請即時知會當值職員。
-          <em>Please keep the room clean, return all items, and turn off all power/equipment after use. Inform duty staff immediately if any issue arises..</em>
-        </div>
-      </div>
-
-      <div class="rule-item">
-        <div class="rule-icon">⚖️</div>
-        <div class="rule-text">
-          6. 嚴禁在房內進行任何違法或商業活動。
-          <em>Strictly NO illegal or commercial activities inside the room.</em>
-        </div>
-      </div>
-
-      <div class="rule-item">
-        <div class="rule-icon">⚠️</div>
-        <div class="rule-text">
-          7. 如因使用不當致物品遺失或損壞，或未將物品歸位，本中心將視情況進行跟進，並保留要求按價賠償之權利。 😅
-          <em>Users are responsible for any loss or damage to room property caused by misuse. The Centre reserves the right to take follow-up action and claim compensation based on the cost of repair or replacement. 😅</em>
-        </div>
-      </div>
-
-      <div class="rule-item">
-        <div class="rule-icon">🛡️</div>
-        <div class="rule-text">
-          8. 中心對個人物品之遺失或損壞概不負責。若因不可抗力因素（如惡劣天氣或緊急維修），本中心保留取消或調整預約之最終權利。
-          <em>Center is NOT responsible for lost/damaged personal items. Center reserves the right to adjust bookings due to weather/repairs.</em>
-        </div>
-      </div>
-
-      <div class="rule-item">
-        <div class="rule-icon">❓</div>
-        <div class="rule-text">
-          9. 如有任何疑問，請致電2414 8283或向中心當值職員查詢。
-          <em>For enquiries, please approach on-duty staff.</em>
-        </div>
-      </div>
-    </div>
-
-    <!-- 底部注意事項與按鈕 -->
-    <div class="rules-footer-note" id="rulesFooterNote">
-      * 按下「明白及同意」即代表已閱讀、明白並同意遵守上述所有房間使用規則與免責條款。<br>
-      <em>By clicking agree, you acknowledge and accept all room rules and terms above.</em>
-    </div>
-
-    <button id="backBtn" onclick="closeRules()" class="rules-back-btn">👍 明白及同意 · I Agree & Return</button>
-  </div>
+<div id="rulesOverlay" class="rules-overlay" role="dialog" aria-modal="true" aria-labelledby="overlayBadge">
+ <div class="rules-inner">
+  <div class="success-badge" id="overlayBadge">✅ 預約成功！</div>
+  <div class="booking-code"><span id="bookingCodeLabel">預約編號</span><strong id="bookingCodeValue">—</strong></div>
+  <div class="rules-booking-info" id="overlayBookingInfo"></div>
+  <div class="alert-banner">📸 <span id="screenshotText">請務必截圖本頁面！到達時請向櫃台當值同事出示截圖及 TO_MO app 會員畫面以作證明</span><em>Screenshot this page and show it together with your TO_MO app member screen to counter staff for verification.</em></div>
+  <div class="rules-title"><h2>🎉 BG Party Room</h2><p>使用須知及免責聲明 Room Rules &amp; Disclaimer</p></div>
+  <div id="rulesList"></div>
+  <div class="rules-footer-note" id="rulesFooterNote">* 按下「明白及同意」即代表已閱讀、明白並同意遵守上述所有房間使用規則與免責條款。<br><em>By clicking agree, you acknowledge and accept all room rules and terms above.</em></div>
+  <button id="backBtn" type="button" class="btn">👍 明白及同意 · I Agree &amp; Return</button>
+ </div>
 </div>
-  
+
 <header>
-  <button class="lang-btn" id="langBtn" onclick="toggleLang()">English</button>
-  <div style="display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap;">
-    <img src="BGIT_Logo.jpg" alt="BGIT Logo" style="height:60px; width:auto; flex-shrink:0;" onerror="this.style.display='none'">
-    <div style="text-align:center;">
-      <h1>🎉 <span id="h-title">BG Party Room 系統(只限12-24歲中心會員且已注冊"TO_MO by 21C"應用程式之人士)</span></h1>
-      <p id="h-sub">星期五 14:00-22:00 ｜ 星期六 11:00-22:00 ｜ 星期日 11:00-18:00</p>
-    </div>
+ <button class="lang-btn" id="langBtn" type="button">English</button>
+ <div class="header-inner">
+  <div class="brand-row">
+   <img class="logo" src="BGIT_Logo.jpg" alt="BGIT Logo" width="64" height="64" onerror="this.style.display='none'">
+   <div><h1 id="h-title">🎉 BG Party Room</h1><span class="eligibility" id="h-eligibility">只限 12–24 歲中心會員 · 已注冊「TO_MO by 21C」應用程式</span></div>
   </div>
-  <p id="h-info" style="margin-top:10px; font-size:0.8rem; opacity:0.85; text-align:center; line-height:1.6;">
-    <span id="h-mgmt">Party Room 運作將由 BG Committee - Beaver 協助管理 查詢 📩 IG：</span><a href="https://www.instagram.com/bgit_committee" target="_blank" style="color:#aed6f1; text-decoration:none;">@bgit_committee</a><br>
-    <span id="h-addr">📍 中心地址：荃灣麗城花園一期三座平台（7-11左邊樓梯上去轉左就到啦~）</span>
-  </p>
+  <p class="hours" id="h-sub">星期五 14:00–22:00 ｜ 星期六 11:00–22:00 ｜ 星期日 11:00–18:00</p>
+  <p class="header-info"><span id="h-mgmt">Party Room 運作將由 BG Committee - Beaver 協助管理　查詢 📩 IG：</span><a href="https://www.instagram.com/bgit_committee" target="_blank" rel="noopener">@bgit_committee</a><br><span id="h-addr">📍 中心地址：荃灣麗城花園一期三座平台（7-11左邊樓梯上去轉左就到啦~）</span></p>
+ </div>
 </header>
 
-<div class="container">
-  <div class="card">
-    <h2>📅 <span id="t-calTitle">選擇日期</span></h2>
-    <div class="calendar-nav">
-      <button onclick="changeMonth(-1)">‹</button>
-      <span id="calTitle"></span>
-      <button onclick="changeMonth(1)">›</button>
-    </div>
-    <div class="calendar-grid" id="calGrid"></div>
-    <div class="cal-legend">
-      <div class="legend-item">
-        <div class="legend-dot" style="background:#eaf4fb;border:1px solid #3498db;"></div>
-        <span id="leg-avail">可預約</span>
-      </div>
-      <div class="legend-item">
-        <div class="legend-dot" style="background:#3498db;"></div>
-        <span id="leg-sel">已選擇</span>
-      </div>
-      <div class="legend-item">
-        <div class="legend-dot" style="background:#fdecea;border:1px solid #e74c3c;"></div>
-        <span id="leg-full">已完全預約</span>
-      </div>
-      <div class="legend-item">
-        <div class="legend-dot" style="background:#f0f0f0;border:1px solid #ccc;"></div>
-        <span id="leg-na">不可預約</span>
-      </div>
-    </div>
+<main class="container">
+ <nav class="steps" aria-label="Booking steps">
+  <div class="step active" id="step1"><b>1</b><span data-step-label="0">揀日期</span></div>
+  <div class="step" id="step2"><b>2</b><span data-step-label="1">揀時段</span></div>
+  <div class="step" id="step3"><b>3</b><span data-step-label="2">填資料</span></div>
+ </nav>
+ <div id="loadStatus" class="status" role="status" aria-live="polite"><span id="loadStatusText"></span><button id="retryBtn" type="button" hidden>重試</button></div>
+
+ <section class="card" aria-labelledby="t-calTitle">
+  <h2 id="t-calTitle">📅 選擇日期</h2>
+  <div class="calendar-nav"><button id="prevMonth" type="button" aria-label="Previous month">‹</button><strong id="calTitle"></strong><button id="nextMonth" type="button" aria-label="Next month">›</button></div>
+  <div class="calendar-grid" id="calGrid"></div>
+  <div class="legend">
+   <span><i class="dot" style="background:var(--soft)"></i><span id="leg-avail">可預約</span></span>
+   <span><i class="dot" style="background:var(--brand)"></i><span id="leg-sel">已選擇</span></span>
+   <span><i class="dot" style="background:var(--danger-soft)"></i><span id="leg-full">已完全預約</span></span>
+   <span><i class="dot" style="background:#f0f0f0"></i><span id="leg-na">不可預約</span></span>
   </div>
+ </section>
 
-  <div class="card" id="slotCard" style="display:none;">
-    <h2>🕐 <span id="t-slotTitle">選擇時段</span></h2>
-    <div class="selected-info" id="selectedDateInfo"></div>
-    <div>
-      <div id="t-durLabel" style="margin-bottom:6px; font-size:0.9rem; font-weight:600; color:#555;">使用時數</div>
-      <select id="duration" onchange="renderSlots()">
-        <option value="1" id="dur1">1 小時</option>
-        <option value="2" id="dur2" selected>2 小時</option>
-      </select>
-    </div>
-    <div class="time-slots" id="timeSlots"></div>
+ <section class="card" id="slotCard" aria-labelledby="t-slotTitle" hidden>
+  <h2 id="t-slotTitle">🕐 選擇時段</h2>
+  <div class="selected-info" id="selectedDateInfo"></div>
+  <label for="duration" id="t-durLabel">使用時數</label>
+  <select id="duration"><option value="1" id="dur1">1 小時</option><option value="2" id="dur2" selected>2 小時</option></select>
+  <div class="time-slots" id="timeSlots"></div>
+ </section>
+
+ <section class="card" id="formCard" aria-labelledby="t-formTitle" hidden>
+  <h2 id="t-formTitle">📝 填寫預約資料</h2>
+  <div id="bookingSummary" class="selected-info"></div>
+  <div id="msg" class="msg" role="alert" aria-live="polite"></div>
+  <label for="memberId" id="t-memberLabel">會員號碼 *</label>
+  <input type="text" id="memberId" inputmode="numeric" autocomplete="off" maxlength="18" placeholder="請輸入會員號碼">
+  <label for="partySize" id="t-partySizeLabel">預約人數 *</label>
+  <select id="partySize"></select>
+  <label for="purpose" id="purposeLabel">使用用途 *</label>
+  <select id="purpose" required>
+   <option value="" id="purposePlaceholder">請選擇用途</option>
+   <option value="party_room">Party Room</option>
+   <option value="band">Band</option>
+  </select>
+  <div class="terms-group">
+   <input type="checkbox" id="agreeTerms">
+   <label for="agreeTerms"><span id="terms-text">我已閱讀並同意</span> <a href="#" id="terms-link">《房間使用規則及免責聲明》</a></label>
   </div>
+  <button class="btn" id="submitBtn" type="button">確認預約</button>
+ </section>
+</main>
 
-  <div class="card" id="formCard" style="display:none;">
-    <h2>📝 <span id="t-formTitle">填寫預約資料</span></h2>
-    <div id="bookingSummary" class="selected-info" style="display:block;margin-bottom:16px;"></div>
-    <div id="msg" class="msg"></div>
-    
-    <div id="t-memberLabel" style="margin-bottom:6px; font-size:0.9rem; font-weight:600; color:#555;">會員號碼 *</div>
-    <input type="number" id="memberId" placeholder="請輸入會員號碼 / Enter member number" maxlength="18" style="margin-bottom:16px;">
-    
-    <div id="t-partySizeLabel" style="margin-bottom:6px; font-size:0.9rem; font-weight:600; color:#555;">預約人數 *</div>
-    <select id="partySize" style="margin-bottom:16px;">
-      <option value="1">1 人</option>
-      <option value="2">2 人</option>
-      <option value="3">3 人</option>
-      <option value="4">4 人</option>
-      <option value="5">5 人</option>
-      <option value="6">6 人</option>
-    </select>
-
-    <div id="purposeLabel"
-     style="margin-bottom:6px; font-size:0.9rem; font-weight:600; color:#555;">
-  使用用途 *
+<div id="termsModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="m-title" hidden>
+ <div class="modal-card">
+  <div class="modal-header"><h3 id="m-title">📜 房間使用規則及免責聲明</h3><button class="close-btn" id="modalClose" type="button" aria-label="Close">&times;</button></div>
+  <div class="modal-body" id="m-body"></div>
+  <div class="modal-footer"><button type="button" class="btn" id="m-btn">我已明白並關閉</button></div>
+ </div>
 </div>
-
-<select id="purpose" required style="margin-bottom:16px;">
-  <option value="">請選擇用途</option>
-  <option value="party_room">Party Room</option>
-  <option value="band">Band</option>
-</select>
-    
-    <div class="terms-group">
-      <input type="checkbox" id="agreeTerms" required>
-      <label for="agreeTerms">
-        <span id="terms-text">我已閱讀並同意</span>
-        <a href="#" onclick="openModal(); return false;" id="terms-link">《房間使用規則及免責聲明》</a>
-      </label>
-    </div>
-
-    <button class="btn" id="submitBtn" onclick="submitBooking()">確認預約 / Confirm Booking</button>
-  </div>
-</div>
-
-<!-- 條款彈窗 -->
-<div id="termsModal" class="modal-overlay" style="display:none;">
-  <div class="modal-card">
-    <div class="modal-header">
-      <h3 id="m-title">📜 房間使用規則及免責聲明</h3>
-      <span class="close-btn" onclick="closeModal()">&times;</span>
-    </div>
-    <div class="modal-body" id="m-body">
-<h4>【使用規則】</h4>
-<ol>
-  <li>房間部分設施由平行心間2.0計劃贊助，請確保所有使用者均已注冊 <strong>'TO_MO by 21C'應用程式</strong>（可於 App Store 或 Play Store 中下載）。</li>
-  <li><strong>本房間「限定」開放予 12 至 24 歲之服務對象使用。</strong></li>
-  <li>使用房間時請保持整潔，使用完畢後請將物品歸位並關閉所有設備/電源；如有特別情況請即時知會當值職員。。</li>
-  <li>嚴禁在房內進行任何違法或商業活動；全區禁止吸煙，並請勿食用味道<strong>濃烈</strong>的食物。</li>
-  <li>請於預約時段結束前完成清理並離場，避免影響下一位使用者。</li>
-</ol>
-
-<h4>【免責聲明】</h4>
-<ol>
-  <li>本中心對個人物品之遺失或損壞概不負責，請自行妥善保管。</li>
-  <li>如房間物品因個人使用不當而致遺失或損壞，本中心將視情況進行跟進，並保留<strong>要求按價賠償</strong>之權利。</li>
-  <li>若因不可抗力因素（如惡劣天氣或緊急維修），本中心保留取消或調整預約之最終權利。</li>
-  <li>如按下「明白」則視為明白及會遵守所有房間使用規則，如有違反，<strong>本中心保留所有最終權利</strong>。</li>
-      </ol>
-    </div>
-    <div class="modal-footer">
-      <button type="button" class="btn" onclick="closeModal()" style="width: 100%; background:#27ae60;" id="m-btn">
-        我已明白並關閉
-      </button>
-    </div>
-  </div>
-</div>
-
 <script>
-  const WORKER_URL = "https://room17booking.voicebgit.workers.dev/"; 
-  const MAX_BOOKINGS = 3;
-  const MAX_HOURS = 6;
-  
-  let lang = 'zh';
-  let currentDate = new Date();
-  let selectedDate = null;
-  let selectedStart = null;
-  let existingBookings = [];
-
-const T = {
-    zh: {
-title: "BG Party Room 系統(只限12-24歲中心會員且已注冊'TO_MO by 21C'應用程式之人士)",
-      sub: "星期五 14:00-22:00 ｜ 星期六 11:00-22:00 ｜ 星期日 11:00-18:00",
-      mgmt: "Party Room 運作將由 BG Committee - Beaver 協助管理 查詢 📩 IG：",
-      addr: "📍 中心地址：荃灣麗城花園一期三座平台（7-11左邊樓梯上去轉左就到啦~）",
-      calTitle: "選擇日期", slotTitle: "選擇時段", formTitle: "填寫預約資料", durLabel: "使用時數",
-      dur1: "1 小時", dur2: "2 小時",
-      legAvail: "可預約", legSel: "已選擇", legFull: "已完全預約", legNa: "不可預約",
-      memberLabel: "會員號碼 *", partySizeLabel: "預約人數 *",
-      submitBtn: "確認預約", submitting: "處理中...", overlayBadge: "✅ 預約成功！",
-      backBtn: "👍 明白及同意 · I Agree & Return", dateLabel: "日期：", timeLabel: "時間：", 
-      termsText: "我已閱讀並同意", termsLink: "《房間使用規則及免責聲明》",
-      modalTitle: "📜 房間使用規則及免責聲明",
-      modalBtn: "我已明白並關閉",
-      // T.zh
-purposeLabel: "使用用途 *",
-purposePlaceholder: "請選擇用途",
-purposePartyRoom: "Party Room",
-purposeBand: "Band",
-errPurpose: "請選擇使用用途",
-      // 👉 在此補上中文 modalBody 內容
-      modalBody: `
-<h4>【使用規則】</h4>
-<ol>
-<li>房間部分設施由平行心間2.0計劃贊助，請確保所有使用者均已注冊 <strong>'TO_MO by 21C'應用程式</strong>（可於 App Store 或 Play Store 中下載）。</li>
-  <li><strong>本房間「限定」開放予 12 至 24 歲之服務對象使用。</strong></li>
-  <li>使用房間時請保持整潔，使用完畢後請將物品歸位並關閉所有設備/電源；如有特別情況請即時知會當值職員。</li>
-  <li>嚴禁在房內進行任何違法或商業活動；全區禁止吸煙，並請勿食用味道<strong>濃烈</strong>的食物。</li>
-  <li>請於預約時段結束前完成清理並離場，避免影響下一位使用者。</li>
-</ol>
-
-<h4>【免責聲明】</h4>
-<ol>
-  <li>本中心對個人物品之遺失或損壞概不負責，請自行妥善保管。</li>
-  <li>如房間物品因個人使用不當而致遺失或損壞，本中心將視情況進行跟進，並保留<strong>要求按價賠償</strong>之權利。</li>
-  <li>若因不可抗力因素（如惡劣天氣或緊急維修），本中心保留取消或調整預約之最終權利。</li>
-  <li>如按下「明白」則視為明白及會遵守所有房間使用規則，如有違反，<strong>本中心保留所有最終權利</strong>。</li>
-</ol>`,
-      errMember: "請輸入有效的會員號碼",
-      errSelect: "請選擇完整的預約時段", errLimit: "已達預約上限（最多3次或合共6小時）", errFail: "預約失敗，請重試", errNet: "網路連線異常，請稍後再試",
-      days: ['日', '一', '二', '三', '四', '五', '六']
-    },
-    en: {
-title: "BG Party Room System (Only for Center members aged 12–24 with a registered 'TO_MO by 21C' App)",
-      sub: "Fri 14:00-22:00 | Sat 11:00-22:00 | Sun 11:00-18:00",
-      mgmt: "Party Room operations are managed by BG Committee - Beaver. Enquiries 📩 IG:",
-      addr: "📍 Address: Podium, Block 3, Belvedere Garden Phase 1, Tsuen Wan (Up the stairs next to 7-11, turn left)",
-      calTitle: "Select Date", slotTitle: "Select Time Slot", formTitle: "Fill Booking Details", durLabel: "Duration",
-      dur1: "1 Hour", dur2: "2 Hours",
-      legAvail: "Available", legSel: "Selected", legFull: "Fully Booked", legNa: "Unavailable",
-      memberLabel: "Member ID *", partySizeLabel: "Party Size *",
-      submitBtn: "Confirm Booking", submitting: "Processing...", overlayBadge: "✅ Booking Successful!",
-      backBtn: "👍 I Agree & Return", dateLabel: "Date: ", timeLabel: "Time: ", 
-      termsText: "I have read and agree to the", termsLink: "《Room Rules & Disclaimer》",
-      modalTitle: "📜 Room Rules & Disclaimer",
-      modalBtn: "I Understand & Close",
-      // T.en
-purposeLabel: "Purpose *",
-purposePlaceholder: "Select a purpose",
-purposePartyRoom: "Party Room",
-purposeBand: "Band",
-errPurpose: "Please select a purpose",
-      // 👉 在此補上英文 modalBody 內容（可依需求調整英文翻譯）
-      modalBody: `
-<h4>【Room Rules】</h4>
-<ol>
-  <li>Some room facilities are funded by LevelMind@JC 2.0. Please ensure all users have registered for the "TO_MO by 21C" app (downloadable via App Store or Play Store).</li>
-  <li>This room is strictly reserved for users aged 12 to 24 only.</li>
-  <li>Please keep the room clean. After use, return all items to their original places and turn off all equipment/power. If any special situation arises, please inform on-duty staff immediately.</li>
-  <li>Illegal or commercial activities are strictly prohibited. Smoking and eating strong-smelling food are not allowed in the room.</li>
-  <li>Please clean up and vacate the room before your booking time ends to avoid affecting the next user.</li>
-</ol>
-
-<h4>【Disclaimer】</h4>
-<ol>
-  <li>The Center is not responsible for any loss or damage to personal belongings. Please take good care of your properties.</li>
-  <li>If room items or facilities are damaged or lost due to improper use, the Center will follow up accordingly and reserves the right to claim compensation at cost.</li>
-  <li>In case of force majeure events (such as severe weather or emergency repairs), the Center reserves the right to cancel or adjust bookings.</li>
-  <li>Clicking "Understand" indicates that you understand and agree to comply with all room rules. In case of any violation, the Center reserves all rights to make final decisions.</li>
-</ol>`,
-      errMember: "Please enter a valid Member ID",
-      errSelect: "Please select a complete booking slot", errLimit: "Booking limit reached (Max 3 times or 6 hours)", errFail: "Booking failed, please try again", errNet: "Network error, please try again later",
-      days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-    }
-  };
-
-  document.addEventListener("DOMContentLoaded", function() {
-    renderCalendar();
-    loadBookings();
-  });
-
-  function openModal() {
-    document.getElementById('termsModal').style.display = 'flex';
-  }
-
-  function closeModal() {
-    document.getElementById('termsModal').style.display = 'none';
-  }
-
-  window.addEventListener('click', function(event) {
-    const modal = document.getElementById('termsModal');
-    if (event.target === modal) {
-      closeModal();
-    }
-  });
-
-  async function loadBookings() {
-    try {
-      const res = await fetch(WORKER_URL);
-      if (res.ok) {
-        const json = await res.json();
-        existingBookings = json.data || [];
-        renderCalendar();
-        if (selectedDate) renderSlots();   // 新增：資料回來後同步更新時段
-      }
-    } catch (e) {
-      console.error("無法取得預約資料:", e);
-    }
-  }
-
-  function renderCalendar() {
-    const grid = document.getElementById("calGrid");
-    grid.innerHTML = "";
-    const year = currentDate.getFullYear();
-    const month = currentDate.getMonth();
-    
-    document.getElementById("calTitle").textContent = lang === 'zh' ? `${year} 年 ${month + 1} 月` : `${month + 1}/${year}`;
-    const days = T[lang].days;
-    days.forEach(d => grid.innerHTML += `<div class="cal-header">${d}</div>`);
-
-    const firstDay = new Date(year, month, 1).getDay();
-    const totalDays = new Date(year, month + 1, 0).getDate();
-    const todayStr = formatDate(new Date());
-
-    for (let i = 0; i < firstDay; i++) grid.innerHTML += `<div class="cal-day empty"></div>`;
-
-    for (let day = 1; day <= totalDays; day++) {
-      const dateObj = new Date(year, month, day);
-      const dateStr = formatDate(dateObj);
-      const dayOfWeek = dateObj.getDay(); 
-      
-      const el = document.createElement("div");
-      el.className = "cal-day";
-      el.textContent = day;
-
-      if (dateStr < todayStr) {
-        el.classList.add("past");
-      } else if (dayOfWeek === 5 || dayOfWeek === 6 || dayOfWeek === 0) {
-        el.classList.add("available");
-        if (selectedDate === dateStr) el.classList.add("selected");
-        el.onclick = () => selectDate(dateStr, el);
-      } else {
-        el.classList.add("past");
-      }
-      grid.appendChild(el);
-    }
-  }
-
-  function changeMonth(delta) {
-    currentDate.setMonth(currentDate.getMonth() + delta);
-    renderCalendar();
-  }
-
-  function selectDate(dateStr, element) {
-    document.querySelectorAll(".cal-day.selected").forEach(c => c.classList.remove("selected"));
-    element.classList.add("selected");
-    selectedDate = dateStr;
-    selectedStart = null;
-    
-    document.getElementById("slotCard").style.display = "block";
-    document.getElementById("formCard").style.display = "none";
-    document.getElementById("selectedDateInfo").style.display = "block";
-    document.getElementById("selectedDateInfo").innerHTML = `${lang === 'zh' ? '已選擇日期：' : 'Selected Date: '}<strong>${dateStr}</strong>`;
-    renderSlots();
-  }
-
-  function renderSlots() {
-    const slotsContainer = document.getElementById("timeSlots");
-    slotsContainer.innerHTML = "";
-    if (!selectedDate) return;
-
-    const dayOfWeek = new Date(selectedDate).getDay();
-    let startH = 11, endH = 22;
-    if (dayOfWeek === 5) startH = 14; 
-    if (dayOfWeek === 0) endH = 18;
-
-    const duration = parseInt(document.getElementById("duration").value);
-
-    for (let h = startH; h <= endH - duration; h++) {
-      const isBooked = checkSlotOverlap(selectedDate, h, h + duration);
-      const btn = document.createElement("button");
-      btn.className = `slot-btn ${isBooked ? 'disabled' : ''}`;
-      btn.textContent = `${h}:00 - ${h + duration}:00`;
-      
-      if (!isBooked) {
-        if (selectedStart === h) btn.classList.add("selected");
-        btn.onclick = () => {
-          document.querySelectorAll(".slot-btn.selected").forEach(b => b.classList.remove("selected"));
-          btn.classList.add("selected");
-          selectedStart = h;
-          showForm();
-        };
-      } else {
-        btn.disabled = true;
-      }
-      slotsContainer.appendChild(btn);
-    }
-  }
-
-  function checkSlotOverlap(dateStr, startH, endH) {
-    const slotStart = new Date(`${dateStr}T${String(startH).padStart(2,'0')}:00:00+08:00`).getTime();
-    const slotEnd = new Date(`${dateStr}T${String(endH).padStart(2,'0')}:00:00+08:00`).getTime();
-
-    return existingBookings.some(b => {
-      const bStart = new Date(b.startTime).getTime();
-      const bEnd = new Date(b.endTime).getTime();
-      return (slotStart < bEnd && slotEnd > bStart);
-    });
-  }
-
-  function showForm() {
-    const formCard = document.getElementById("formCard");
-    formCard.style.display = "block";
-    const duration = parseInt(document.getElementById("duration").value);
-    document.getElementById("bookingSummary").innerHTML = 
-      `${lang === 'zh' ? '預約時段：' : 'Slot: '}<strong>${selectedDate} (${selectedStart}:00 - ${selectedStart + duration}:00)</strong>`;
-    formCard.scrollIntoView({ behavior: 'smooth' });
-  }
-
-function checkMemberLimit(memberId) {
-  const now = new Date().getTime();
-  const userBookings = existingBookings.filter(b => {
-    // 只計算該會員且尚未結束的預約
-    return b.memberId === memberId && new Date(b.endTime).getTime() > now;
-  });
-  let totalHours = 0;
-  userBookings.forEach(b => {
-    const hrs = (new Date(b.endTime) - new Date(b.startTime)) / 3600000;
-    totalHours += hrs;
-  });
-  return { count: userBookings.length, totalHours };
+'use strict';
+const WORKER_URL = 'https://room17booking.voicebgit.workers.dev/';
+const HOURS = {5:{start:14,end:22},6:{start:11,end:22},0:{start:11,end:18}};
+let lang='zh', occupied=[], loaded=false, selectedDate=null, selectedStart=null, lastFocus=null;
+const now0=new Date();
+let viewYear=now0.getFullYear(), viewMonth=now0.getMonth();
+const minMonth=viewYear*12+viewMonth, maxMonth=minMonth+2;
+const $=id=>document.getElementById(id);
+const apiUrl=path=>new URL(path,WORKER_URL).toString();
+const pad=n=>String(n).padStart(2,'0');
+const dateKey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+const RULES=[
+['📱','1. 房間部分設施由平行心間2.0計劃贊助。請確保所有使用者均已注冊<strong>「TO_MO by 21C@JC app」會員</strong>（可於 App Store / Play Store 下載），<strong>「限定」開放予 12~24 歲青年</strong>使用。','Certain room facilities are generously sponsored by LevelMind@JC 2.0. Please make sure all participants have signed up as "TO_MO by 21C@JC app" members (available on App Store & Play Store). This service is exclusively for young people aged 12–24.'],
+['👟','2. 入場前請脫鞋並穿著襪子。請提前 5 分鐘到達，<strong>逾時 30 分鐘未到視為放棄預約，則可供他人取代預約。</strong>','Remove shoes & wear socks · Arrive 5 mins early · Over 30 mins late will be forfeited.'],
+['🚭','3. 室內<strong>全面禁煙及禁酒</strong>。可自備食物，但<strong>嚴禁榴槤等濃味食物</strong>；地毯區全面禁止飲食。','Strictly NO smoking or alcohol · Outside food OK · NO strong-smelling food (e.g. durian) · NO food/drink on carpet.'],
+['🧹','4. 請愛惜設施。<strong>請於預約時段結束前完成清理並離場</strong>，物品須歸位，內有提供垃圾袋，離場時請將垃圾帶至門外垃圾桶棄置。','Restore facilities, return all items & dispose of rubbish outside BEFORE booking ends to respect the next user.'],
+['⚡','5. 使用房間時請保持整潔，使用完畢後請將物品歸位並關閉所有設備/電源；如有特別情況請即時知會當值職員。','Please keep the room clean, return all items, and turn off all power/equipment after use. Inform duty staff immediately if any issue arises.'],
+['⚖️','6. 嚴禁在房內進行任何違法或商業活動。','Strictly NO illegal or commercial activities inside the room.'],
+['⚠️','7. 如因使用不當致物品遺失或損壞，或未將物品歸位，本中心將視情況進行跟進，並保留要求按價賠償之權利。 😅','Users are responsible for any loss or damage to room property caused by misuse. The Centre reserves the right to take follow-up action and claim compensation based on the cost of repair or replacement. 😅'],
+['🛡️','8. 中心對個人物品之遺失或損壞概不負責。若因不可抗力因素（如惡劣天氣或緊急維修），本中心保留取消或調整預約之最終權利。','Center is NOT responsible for lost/damaged personal items. Center reserves the right to adjust bookings due to weather/repairs.'],
+['❓','9. 如有任何疑問，請致電2414 8283或向中心當值職員查詢。','For enquiries, please approach on-duty staff.']
+];
+const T={
+zh:{title:'🎉 BG Party Room',eligibility:'只限 12–24 歲中心會員 · 已注冊「TO_MO by 21C」應用程式',sub:'星期五 14:00–22:00 ｜ 星期六 11:00–22:00 ｜ 星期日 11:00–18:00',mgmt:'Party Room 運作將由 BG Committee - Beaver 協助管理　查詢 📩 IG：',addr:'📍 中心地址：荃灣麗城花園一期三座平台（7-11左邊樓梯上去轉左就到啦~）',steps:['揀日期','揀時段','填資料'],cal:'📅 選擇日期',slot:'🕐 選擇時段',form:'📝 填寫預約資料',dur:'使用時數',dur1:'1 小時',dur2:'2 小時',avail:'可預約',sel:'已選擇',full:'已完全預約',na:'不可預約',member:'會員號碼 *',memberPh:'請輸入會員號碼',party:'預約人數 *',person:'人',purpose:'使用用途 *',purposePh:'請選擇用途',terms:'我已閱讀並同意',termsLink:'《房間使用規則及免責聲明》',submit:'確認預約',submitting:'處理中...',loading:'正在載入最新預約時段…',loadFail:'未能載入預約時段，請檢查網絡後重試。',retry:'重試',selectedDate:'已選擇日期：',summary:'預約時段：',booked:'已預約',past:'已過去',errTerms:'請先閱讀並勾選同意《房間使用規則及免責聲明》。',errMember:'請輸入有效的會員號碼',errPurpose:'請選擇使用用途',errSelect:'請選擇完整的預約時段',errEnded:'該時段已結束，請重新選擇。',errTaken:'該時段已被預約，請重新選擇。',errLimit:'已達預約上限（最多3次或合共6小時）',errFail:'預約失敗，請重試',errNet:'網絡連線異常，請稍後再試',success:'✅ 預約成功！',code:'預約編號',date:'日期：',time:'時間：',memberOut:'會員號碼：',partyOut:'預約人數：',purposeOut:'使用用途：',screenshot:'請務必截圖本頁面！到達時請向櫃台當值同事出示截圖及 TO_MO app 會員畫面以作證明',back:'👍 明白及同意 · I Agree & Return',modalTitle:'📜 房間使用規則及免責聲明',modalBtn:'我已明白並關閉',days:['日','一','二','三','四','五','六'],month:(y,m)=>y+' 年 '+(m+1)+' 月'},
+en:{title:'🎉 BG Party Room',eligibility:'Centre members aged 12–24 only · Registered "TO_MO by 21C" app users',sub:'Fri 14:00–22:00 | Sat 11:00–22:00 | Sun 11:00–18:00',mgmt:'Party Room operations are managed by BG Committee - Beaver. Enquiries 📩 IG:',addr:'📍 Address: Podium, Block 3, Belvedere Garden Phase 1, Tsuen Wan (Up the stairs next to 7-11, turn left)',steps:['Date','Time','Details'],cal:'📅 Select Date',slot:'🕐 Select Time Slot',form:'📝 Fill Booking Details',dur:'Duration',dur1:'1 Hour',dur2:'2 Hours',avail:'Available',sel:'Selected',full:'Fully Booked',na:'Unavailable',member:'Member ID *',memberPh:'Enter member number',party:'Party Size *',person:'person(s)',purpose:'Purpose *',purposePh:'Select a purpose',terms:'I have read and agree to the',termsLink:'《Room Rules & Disclaimer》',submit:'Confirm Booking',submitting:'Processing...',loading:'Loading the latest availability…',loadFail:'Could not load availability. Please check your connection and retry.',retry:'Retry',selectedDate:'Selected Date: ',summary:'Slot: ',booked:'Booked',past:'Past',errTerms:'Please agree to the terms before booking.',errMember:'Please enter a valid Member ID',errPurpose:'Please select a purpose',errSelect:'Please select a complete booking slot',errEnded:'This slot has already ended. Please select another slot.',errTaken:'This slot is already booked. Please select another slot.',errLimit:'Booking limit reached (Max 3 times or 6 hours)',errFail:'Booking failed, please try again',errNet:'Network error, please try again later',success:'✅ Booking Successful!',code:'Booking Code',date:'Date: ',time:'Time: ',memberOut:'Member ID: ',partyOut:'Party Size: ',purposeOut:'Purpose: ',screenshot:'Please screenshot this page and show it together with your TO_MO app member screen to counter staff.',back:'👍 I Agree & Return',modalTitle:'📜 Room Rules & Disclaimer',modalBtn:'I Understand & Close',days:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],month:(y,m)=>(m+1)+'/'+y}
+};
+const MODAL={
+zh:`<h4></h4><ol><li>房間部分設施由平行心間2.0計劃贊助，請確保所有使用者均已注冊 <strong>'TO_MO by 21C'應用程式</strong>（可於 App Store 或 Play Store 中下載）。</li><li><strong>本房間「限定」開放予 12 至 24 歲之服務對象使用。</strong></li><li>使用房間時請保持整潔，使用完畢後請將物品歸位並關閉所有設備/電源；如有特別情況請即時知會當值職員。</li><li>嚴禁在房內進行任何違法或商業活動；全區禁止吸煙，並請勿食用味道<strong>濃烈</strong>的食物。</li><li>請於預約時段結束前完成清理並離場，避免影響下一位使用者。</li></ol><h4></h4><ol><li>本中心對個人物品之遺失或損壞概不負責，請自行妥善保管。</li><li>如房間物品因個人使用不當而致遺失或損壞，本中心將視情況進行跟進，並保留<strong>要求按價賠償</strong>之權利。</li><li>若因不可抗力因素（如惡劣天氣或緊急維修），本中心保留取消或調整預約之最終權利。</li><li>如按下「明白」則視為明白及會遵守所有房間使用規則，如有違反，<strong>本中心保留所有最終權利</strong>。</li></ol>`,
+en:`<h4></h4><ol><li>Some room facilities are funded by LevelMind@JC 2.0. Please ensure all users have registered for the "TO_MO by 21C" app (downloadable via App Store or Play Store).</li><li>This room is strictly reserved for users aged 12 to 24 only.</li><li>Please keep the room clean. After use, return all items to their original places and turn off all equipment/power. If any special situation arises, please inform on-duty staff immediately.</li><li>Illegal or commercial activities are strictly prohibited. Smoking and eating strong-smelling food are not allowed in the room.</li><li>Please clean up and vacate the room before your booking time ends to avoid affecting the next user.</li></ol><h4></h4><ol><li>The Center is not responsible for any loss or damage to personal belongings. Please take good care of your properties.</li><li>If room items or facilities are damaged or lost due to improper use, the Center will follow up accordingly and reserves the right to claim compensation at cost.</li><li>In case of force majeure events (such as severe weather or emergency repairs), the Center reserves the right to cancel or adjust bookings.</li><li>Clicking "Understand" indicates that you understand and agree to comply with all room rules. In case of any violation, the Center reserves all rights to make final decisions.</li></ol>`};
+function slotMs(dateStr,h){return new Date(dateStr+'T'+pad(h)+':00:00+08:00').getTime()}
+function overlaps(dateStr,startH,endH){const s=slotMs(dateStr,startH),e=slotMs(dateStr,endH);return occupied.some(b=>s<new Date(b.endTime).getTime()&&e>new Date(b.startTime).getTime())}
+function isFullDay(dateStr,dow){const h=HOURS[dow];if(!h)return false;for(let x=h.start;x<h.end;x++){if(slotMs(dateStr,x+1)>Date.now()&&!overlaps(dateStr,x,x+1))return false}return true}
+function updateSteps(){const active=selectedStart!==null?3:selectedDate?2:1;[1,2,3].forEach(n=>{const el=$('step'+n);el.className='step'+(n<active?' done':n===active?' active':'');el.setAttribute('aria-current',n===active?'step':'false')})}
+function setLoadStatus(text,isError=false,retry=false){const box=$('loadStatus');box.className='status show'+(isError?' error':'');$('loadStatusText').textContent=text;$('retryBtn').hidden=!retry;$('retryBtn').textContent=T[lang].retry}
+function clearLoadStatus(){$('loadStatus').className='status'}
+async function loadBookings(){
+loaded=false;setLoadStatus(T[lang].loading);renderCalendar();
+try{
+const res=await fetch(apiUrl('/'),{headers:{Accept:'application/json'}});
+const json=await res.json().catch(()=>({}));
+if(!res.ok||json.status!=='success'||!Array.isArray(json.data))throw new Error(json.message||'load failed');
+occupied=json.data.filter(b=>b&&b.startTime&&b.endTime);loaded=true;clearLoadStatus();renderCalendar();if(selectedDate)renderSlots();
+}catch(e){console.error(e);loaded=false;setLoadStatus(T[lang].loadFail,true,true);renderCalendar()}
 }
-
-async function submitBooking() {
-  const t = T[lang];
-  const memberId = document.getElementById('memberId').value.trim();
-  const agreeTerms = document.getElementById('agreeTerms');
-  const purpose = document.getElementById('purpose').value;
-
-  if (!agreeTerms.checked) {
-    showMsg(
-      lang === 'zh'
-        ? '請先閱讀並勾選同意《房間使用規則及免責聲明》。'
-        : 'Please agree to the terms before booking.',
-      'error'
-    );
-    return;
-  }
-
-  if (!memberId) {
-    showMsg(t.errMember, 'error');
-    return;
-  }
-
-  if (!purpose) {
-    showMsg(t.errPurpose, 'error');
-    document.getElementById('purpose').focus();
-    return;
-  }
-
-  if (!selectedDate || selectedStart === null) {
-    showMsg(t.errSelect, 'error');
-    return;
-  }
-
-  const duration = Number(document.getElementById('duration').value);
-  const { count, totalHours } = checkMemberLimit(memberId);
-
-  if (count >= MAX_BOOKINGS || totalHours + duration > MAX_HOURS) {
-    showMsg(t.errLimit, 'error');
-    return;
-  }
-
-  const startStr = String(selectedStart).padStart(2, '0');
-  const endStr = String(selectedStart + duration).padStart(2, '0');
-  const startTimeISO =
-    `${selectedDate}T${startStr}:00:00+08:00`;
-  const endTimeISO =
-    `${selectedDate}T${endStr}:00:00+08:00`;
-
-  // 只擋已完全結束的時段；進行中的時段仍可預約
-  if (new Date(endTimeISO).getTime() <= Date.now()) {
-    showMsg(
-      lang === 'zh'
-        ? '該時段已結束，請重新選擇。'
-        : 'This slot has already ended. Please select another slot.',
-      'error'
-    );
-    renderSlots();
-    return;
-  }
-
-  const partySize =
-    Number(document.getElementById('partySize').value) || 1;
-
-  const btn = document.getElementById('submitBtn');
-  btn.disabled = true;
-  btn.textContent = t.submitting;
-
-  try {
-    const res = await fetch(WORKER_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        memberId,
-        startTime: new Date(startTimeISO).toISOString(),
-        endTime: new Date(endTimeISO).toISOString(),
-        source: '公眾',
-        partySize,
-        purpose
-      })
-    });
-
-    const result = await res.json();
-
-    if (!res.ok || result.status !== 'success') {
-      showMsg(
-        result.message === 'Time slot already booked'
-          ? (lang === 'zh' ? '該時段已被預約' : 'Slot already booked')
-          : t.errFail,
-        'error'
-      );
-      return;
-    }
-
-    const purposeText =
-      purpose === 'band' ? t.purposeBand : t.purposePartyRoom;
-
-    document.getElementById('overlayBadge').textContent =
-      t.overlayBadge;
-
-    document.getElementById('overlayBookingInfo').innerHTML =
-      t.dateLabel + '<strong>' + escapeHtml(selectedDate) + '</strong><br>' +
-      t.timeLabel + '<strong>' +
-        selectedStart + ':00 - ' + (selectedStart + duration) + ':00' +
-      '</strong><br>' +
-      (lang === 'zh' ? '會員號碼：' : 'Member ID: ') +
-      '<strong>' + escapeHtml(memberId) + '</strong><br>' +
-      (lang === 'zh' ? '預約人數：' : 'Party Size: ') +
-      '<strong>' + partySize + '</strong><br>' +
-      (lang === 'zh' ? '使用用途：' : 'Purpose: ') +
-      '<strong>' + escapeHtml(purposeText) + '</strong>';
-
-    const overlay = document.getElementById('rulesOverlay');
-    overlay.classList.add('active');
-    overlay.scrollTop = 0;
-
-    await loadBookings();
-  } catch (e) {
-    console.error('提交預約失敗：', e);
-    showMsg(t.errNet, 'error');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = t.submitBtn;
-  }
+function renderCalendar(){
+const t=T[lang],grid=$('calGrid');grid.innerHTML='';
+$('calTitle').textContent=t.month(viewYear,viewMonth);
+const cur=viewYear*12+viewMonth;$('prevMonth').disabled=cur<=minMonth;$('nextMonth').disabled=cur>=maxMonth;
+t.days.forEach(d=>{const el=document.createElement('div');el.className='cal-header';el.textContent=d;grid.appendChild(el)});
+const first=new Date(viewYear,viewMonth,1).getDay(),total=new Date(viewYear,viewMonth+1,0).getDate(),today=dateKey(new Date());
+for(let i=0;i<first;i++){const el=document.createElement('div');grid.appendChild(el)}
+for(let day=1;day<=total;day++){
+const d=new Date(viewYear,viewMonth,day),key=dateKey(d),dow=d.getDay(),btn=document.createElement('button');
+btn.type='button';btn.className='cal-day';btn.textContent=day;btn.setAttribute('aria-label',key);
+if(key===today)btn.classList.add('today');
+if(key<today||!HOURS[dow]){btn.disabled=true}
+else if(loaded&&isFullDay(key,dow)){btn.classList.add('full');btn.disabled=true;btn.setAttribute('aria-label',key+' '+t.full)}
+else{btn.classList.add('available');btn.disabled=!loaded;if(selectedDate===key){btn.classList.add('selected');btn.setAttribute('aria-pressed','true')}btn.addEventListener('click',()=>selectDate(key))}
+grid.appendChild(btn);
 }
-
-function closeRules() {
-  document.getElementById('rulesOverlay').classList.remove('active');
-  selectedDate = null;
-  selectedStart = null;
-
-  document.getElementById('slotCard').style.display = 'none';
-  document.getElementById('formCard').style.display = 'none';
-
-  document.getElementById('agreeTerms').checked = false;
-  document.getElementById('memberId').value = '';
-  document.getElementById('purpose').value = '';
-
-  document.getElementById('msg').textContent = '';
-  document.getElementById('msg').className = 'msg';
-
-  renderCalendar();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+updateSteps();
 }
-
-  function showMsg(text, type) {
-    const msg = document.getElementById('msg');
-    msg.textContent = text;
-    msg.className = 'msg ' + type;
-  }
-
-  function formatDate(date) {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  }
-
-  function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
-  }
-
-function toggleLang() {
-    lang = lang === 'zh' ? 'en' : 'zh';
-    const t = T[lang];
-
-    document.getElementById('langBtn').textContent = lang === 'zh' ? 'English' : '中文';
-    document.getElementById('h-title').textContent = t.title;
-    document.getElementById('h-sub').textContent = t.sub;
-    document.getElementById('h-mgmt').textContent = t.mgmt;
-    document.getElementById('h-addr').textContent = t.addr;
-
-    document.getElementById('t-calTitle').textContent = t.calTitle;
-    document.getElementById('leg-avail').textContent = t.legAvail;
-    document.getElementById('leg-sel').textContent = t.legSel;
-    document.getElementById('leg-full').textContent = t.legFull;
-    document.getElementById('leg-na').textContent = t.legNa;
-
-    document.getElementById('t-slotTitle').textContent = t.slotTitle;
-    document.getElementById('t-durLabel').textContent = t.durLabel;
-    document.getElementById('dur1').textContent = t.dur1;
-    document.getElementById('dur2').textContent = t.dur2;
-
-    document.getElementById('t-slotTitle').textContent = t.slotTitle;
-    document.getElementById('t-formTitle').textContent = t.formTitle;
-    document.getElementById('t-memberLabel').textContent = t.memberLabel;
-    document.getElementById('t-partySizeLabel').textContent = t.partySizeLabel;
-    
-    document.getElementById('terms-text').textContent = t.termsText;
-    document.getElementById('terms-link').textContent = t.termsLink;
-    document.getElementById('submitBtn').textContent = t.submitBtn;
-
-    document.getElementById('m-title').textContent = t.modalTitle;
-    document.getElementById('m-body').innerHTML = t.modalBody;
-    document.getElementById('m-btn').textContent = t.modalBtn;
-
-  document.getElementById('purposeLabel').textContent = t.purposeLabel;
-document.querySelector('#purpose option[value=""]').textContent = t.purposePlaceholder;
-document.querySelector('#purpose option[value="party_room"]').textContent = t.purposePartyRoom;
-document.querySelector('#purpose option[value="band"]').textContent = t.purposeBand;
-
-    document.getElementById('rulesFooterNote').innerHTML = lang === 'zh' 
-      ? '* 按下「明白及同意」即代表已閱讀、明白並同意遵守所有房間使用規則與免責聲明。<br><em>By clicking agree, you acknowledge and accept all room rules and terms above.</em>'
-      : '* By clicking agree, you acknowledge and accept all room rules and terms above.<br><em>按下「明白及同意」即代表已閱讀、明白並同意遵守所有房間使用規則與免責聲明。</em>';
-    document.getElementById('backBtn').textContent = t.backBtn;
-
-    if (selectedDate) {
-      document.getElementById("selectedDateInfo").innerHTML = `${lang === 'zh' ? '已選擇日期：' : 'Selected Date: '}<strong>${selectedDate}</strong>`;
-      renderSlots();
-    }
-    renderCalendar();
-  }
+function changeMonth(delta){const next=viewYear*12+viewMonth+delta;if(next<minMonth||next>maxMonth)return;viewYear=Math.floor(next/12);viewMonth=next%12;renderCalendar()}
+function selectDate(key){selectedDate=key;selectedStart=null;$('slotCard').hidden=false;$('formCard').hidden=true;$('selectedDateInfo').innerHTML=esc(T[lang].selectedDate)+'<strong>'+esc(key)+'</strong>';renderCalendar();renderSlots();$('slotCard').scrollIntoView({behavior:'smooth',block:'start'})}
+function renderSlots(){
+const box=$('timeSlots');box.innerHTML='';if(!selectedDate)return;
+const [y,m,d]=selectedDate.split('-').map(Number),dow=new Date(y,m-1,d).getDay(),hours=HOURS[dow],duration=Number($('duration').value);
+if(selectedStart!==null&&(selectedStart<hours.start||selectedStart+duration>hours.end||overlaps(selectedDate,selectedStart,selectedStart+duration)||slotMs(selectedDate,selectedStart+duration)<=Date.now())){selectedStart=null;$('formCard').hidden=true}
+for(let h=hours.start;h<=hours.end-duration;h++){
+const booked=overlaps(selectedDate,h,h+duration),past=slotMs(selectedDate,h+duration)<=Date.now(),btn=document.createElement('button');
+btn.type='button';btn.className='slot-btn'+(selectedStart===h?' selected':'');btn.disabled=booked||past||!loaded;
+btn.innerHTML=esc(h+':00 - '+(h+duration)+':00')+(booked?'<small>'+esc(T[lang].booked)+'</small>':past?'<small>'+esc(T[lang].past)+'</small>':'');
+btn.setAttribute('aria-pressed',selectedStart===h?'true':'false');
+if(!btn.disabled)btn.addEventListener('click',()=>{selectedStart=h;renderSlots();showForm()});
+box.appendChild(btn);
+}
+updateSteps();
+}
+function showForm(){const duration=Number($('duration').value);$('bookingSummary').innerHTML=esc(T[lang].summary)+'<strong>'+esc(selectedDate)+' ('+selectedStart+':00 - '+(selectedStart+duration)+':00)</strong>';$('formCard').hidden=false;updateSteps();$('formCard').scrollIntoView({behavior:'smooth',block:'start'})}
+function showMsg(text,type){const el=$('msg');el.textContent=text;el.className='msg '+type}
+function serverError(json){
+const code=String(json.code||'').toUpperCase(),msg=String(json.message||'');
+if(code.includes('LIMIT')||msg.includes('上限'))return T[lang].errLimit;
+if(code.includes('TAKEN')||code.includes('CONFLICT')||msg.toLowerCase().includes('already booked')||msg.includes('已被預約'))return T[lang].errTaken;
+return lang==='zh'&&msg?msg:T[lang].errFail;
+}
+async function submitBooking(){
+const t=T[lang],memberId=$('memberId').value.trim(),purpose=$('purpose').value,partySize=Number($('partySize').value)||1,duration=Number($('duration').value);
+if(!$('agreeTerms').checked)return showMsg(t.errTerms,'error');
+if(!/^\d{1,18}$/.test(memberId)){$('memberId').focus();return showMsg(t.errMember,'error')}
+if(!purpose){$('purpose').focus();return showMsg(t.errPurpose,'error')}
+if(!selectedDate||selectedStart===null)return showMsg(t.errSelect,'error');
+const startISO=new Date(slotMs(selectedDate,selectedStart)).toISOString(),endISO=new Date(slotMs(selectedDate,selectedStart+duration)).toISOString();
+if(new Date(endISO).getTime()<=Date.now()){renderSlots();return showMsg(t.errEnded,'error')}
+const btn=$('submitBtn');btn.disabled=true;btn.textContent=t.submitting;
+try{
+const res=await fetch(apiUrl('/'),{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({memberId,startTime:startISO,endTime:endISO,partySize,purpose,source:'public'})});
+const json=await res.json().catch(()=>({}));
+if(!res.ok||json.status!=='success'){showMsg(serverError(json),'error');await loadBookings();return}
+$('overlayBadge').textContent=t.success;$('bookingCodeLabel').textContent=t.code;$('bookingCodeValue').textContent=json.bookingCode||'—';$('screenshotText').textContent=t.screenshot;$('backBtn').textContent=t.back;
+$('overlayBookingInfo').innerHTML=esc(t.date)+'<strong>'+esc(selectedDate)+'</strong><br>'+esc(t.time)+'<strong>'+selectedStart+':00 - '+(selectedStart+duration)+':00</strong><br>'+esc(t.memberOut)+'<strong>'+esc(memberId)+'</strong><br>'+esc(t.partyOut)+'<strong>'+partySize+'</strong><br>'+esc(t.purposeOut)+'<strong>'+esc(purpose==='band'?'Band':'Party Room')+'</strong>';
+const overlay=$('rulesOverlay');overlay.classList.add('active');overlay.scrollTop=0;$('backBtn').focus();await loadBookings();
+}catch(e){console.error(e);showMsg(t.errNet,'error')}
+finally{btn.disabled=false;btn.textContent=t.submit}
+}
+function closeRules(){$('rulesOverlay').classList.remove('active');selectedDate=null;selectedStart=null;$('slotCard').hidden=true;$('formCard').hidden=true;$('agreeTerms').checked=false;$('memberId').value='';$('purpose').value='';$('msg').textContent='';$('msg').className='msg';renderCalendar();window.scrollTo({top:0,behavior:'smooth'})}
+function openModal(){lastFocus=document.activeElement;const m=$('termsModal');m.hidden=false;m.classList.add('open');$('modalClose').focus()}
+function closeModal(){const m=$('termsModal');m.classList.remove('open');m.hidden=true;if(lastFocus)lastFocus.focus()}
+function renderRules(){$('rulesList').innerHTML=RULES.map(r=>'<div class="rule-item"><div class="rule-icon">'+r[0]+'</div><div>'+r[1]+'<em>'+esc(r[2])+'</em></div></div>').join('')}
+function applyLang(){
+const t=T[lang];document.documentElement.lang=lang==='zh'?'zh-HK':'en';$('langBtn').textContent=lang==='zh'?'English':'中文';
+$('h-title').textContent=t.title;$('h-eligibility').textContent=t.eligibility;$('h-sub').textContent=t.sub;$('h-mgmt').textContent=t.mgmt;$('h-addr').textContent=t.addr;
+document.querySelectorAll('[data-step-label]').forEach(el=>el.textContent=t.steps[Number(el.dataset.stepLabel)]);
+$('t-calTitle').textContent=t.cal;$('t-slotTitle').textContent=t.slot;$('t-formTitle').textContent=t.form;$('t-durLabel').textContent=t.dur;$('dur1').textContent=t.dur1;$('dur2').textContent=t.dur2;
+$('leg-avail').textContent=t.avail;$('leg-sel').textContent=t.sel;$('leg-full').textContent=t.full;$('leg-na').textContent=t.na;
+$('t-memberLabel').textContent=t.member;$('memberId').placeholder=t.memberPh;$('t-partySizeLabel').textContent=t.party;$('purposeLabel').textContent=t.purpose;$('purposePlaceholder').textContent=t.purposePh;
+const currentParty=$('partySize').value||'1';$('partySize').innerHTML=[1,2,3,4,5,6].map(n=>'<option value="'+n+'">'+n+' '+esc(t.person)+'</option>').join('');$('partySize').value=currentParty;
+$('terms-text').textContent=t.terms;$('terms-link').textContent=t.termsLink;$('submitBtn').textContent=t.submit;$('m-title').textContent=t.modalTitle;$('m-body').innerHTML=MODAL[lang];$('m-btn').textContent=t.modalBtn;
+$('bookingCodeLabel').textContent=t.code;$('screenshotText').textContent=t.screenshot;$('backBtn').textContent=t.back;$('overlayBadge').textContent=t.success;
+$('rulesFooterNote').innerHTML=lang==='zh'?'* 按下「明白及同意」即代表已閱讀、明白並同意遵守上述所有房間使用規則與免責條款。<br><em>By clicking agree, you acknowledge and accept all room rules and terms above.</em>':'* By clicking agree, you acknowledge and accept all room rules and terms above.<br><em>按下「明白及同意」即代表已閱讀、明白並同意遵守所有房間使用規則與免責條款。</em>';
+if(selectedDate)$('selectedDateInfo').innerHTML=esc(t.selectedDate)+'<strong>'+esc(selectedDate)+'</strong>';
+if(selectedStart!==null)showForm();
+renderCalendar();if(selectedDate)renderSlots();
+}
+$('langBtn').addEventListener('click',()=>{lang=lang==='zh'?'en':'zh';applyLang()});
+$('prevMonth').addEventListener('click',()=>changeMonth(-1));$('nextMonth').addEventListener('click',()=>changeMonth(1));
+$('duration').addEventListener('change',renderSlots);$('submitBtn').addEventListener('click',submitBooking);$('retryBtn').addEventListener('click',loadBookings);
+$('terms-link').addEventListener('click',e=>{e.preventDefault();openModal()});$('modalClose').addEventListener('click',closeModal);$('m-btn').addEventListener('click',closeModal);
+$('termsModal').addEventListener('click',e=>{if(e.target===$('termsModal'))closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('termsModal').classList.contains('open'))closeModal()});
+$('backBtn').addEventListener('click',closeRules);
+renderRules();applyLang();loadBookings();
 </script>
 </body>
 </html>

@@ -1,832 +1,398 @@
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BG Party Room 內部管理</title>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Segoe UI', sans-serif; background: #1a1a2e; color: #eee; min-height: 100vh; }
-    header { background: #16213e; padding: 20px; text-align: center; border-bottom: 3px solid #e74c3c; }
-    header h1 { color: #e74c3c; font-size: 1.5rem; }
-    header p { font-size: 0.85rem; color: #aaa; margin-top: 4px; }
-    #loginScreen { max-width: 380px; margin: 80px auto; background: #16213e; border-radius: 14px; padding: 36px; box-shadow: 0 6px 24px rgba(0,0,0,0.5); }
-    #loginScreen h2 { text-align: center; margin-bottom: 24px; color: #e74c3c; }
-    #mainScreen { display: none; max-width: 960px; margin: 30px auto; padding: 0 16px; }
-    .card { background: #16213e; border-radius: 12px; padding: 24px; margin-bottom: 24px; }
-    .card h2 { font-size: 1rem; margin-bottom: 16px; color: #e74c3c; border-left: 4px solid #e74c3c; padding-left: 10px; }
-    label { display: block; margin-bottom: 6px; font-size: 0.88rem; color: #aaa; }
-    input, select { width: 100%; padding: 10px 12px; border: 1px solid #333; border-radius: 8px; font-size: 0.95rem; margin-bottom: 14px; background: #0f3460; color: white; }
-    input:focus, select:focus { outline: none; border-color: #e74c3c; }
-    .btn { padding: 10px 20px; border: none; border-radius: 8px; font-size: 0.9rem; cursor: pointer; font-weight: 600; transition: opacity 0.2s; }
-    .btn:hover { opacity: 0.85; }
-    .btn-red { background: #e74c3c; color: white; width: 100%; padding: 12px; font-size: 1rem; }
-    .btn-green { background: #27ae60; color: white; }
-    .btn-blue { background: #2980b9; color: white; }
-    .btn-orange { background: #e67e22; color: white; }
-    .btn-sm { padding: 6px 14px; font-size: 0.82rem; }
-    .row { display: flex; gap: 12px; flex-wrap: wrap; }
-    .row > * { flex: 1; min-width: 140px; }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th { background: #0f3460; color: #aaa; padding: 10px 12px; text-align: left; font-weight: 600; }
-    td { padding: 10px 12px; border-bottom: 1px solid #1e2a45; vertical-align: middle; }
-    tr:hover td { background: #1e2a45; }
-    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; }
-    .badge-public { background: rgba(46, 204, 113, 0.2); color: #2ecc71; }
-    .badge-internal { background: rgba(231, 76, 60, 0.2); color: #e74c3c; }
-    .badge-upcoming { background: rgba(243, 156, 18, 0.2); color: #f39c12; }
-    .badge-past { background: rgba(85, 85, 85, 0.2); color: #888; }
-    .export-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
-    .export-row > div { flex: 1; min-width: 160px; }
-    .msg { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.88rem; display: none; }
-    .msg.success { background: rgba(39, 174, 96, 0.2); color: #2ecc71; display: block; }
-    .msg.error { background: rgba(231, 76, 60, 0.2); color: #e74c3c; display: block; }
-    .loading { text-align: center; color: #777; padding: 20px; }
-    .tag-count { font-size: 0.82rem; color: #aaa; margin-left: 8px; }
-    #logoutBtn { float: right; margin-top: -4px; background: transparent; border: 1px solid #e74c3c; color: #e74c3c; font-size: 0.8rem; padding: 4px 12px; border-radius: 6px; cursor: pointer; }
-
-    .calendar-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-    .calendar-nav button { background: #0f3460; border: 1px solid #333; border-radius: 6px; padding: 4px 12px; cursor: pointer; font-size: 1rem; color: white; }
-    .calendar-nav span { font-weight: 700; font-size: 1rem; color: #eee; }
-    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
-    .cal-header { font-size: 0.78rem; font-weight: 700; color: #666; padding: 4px 0; }
-    .cal-day { padding: 8px 4px; border-radius: 8px; font-size: 0.9rem; cursor: default; min-height: 36px; display: flex; align-items: center; justify-content: center; }
-    .cal-day.available { background: rgba(15, 52, 96, 0.6); color: #5dade2; cursor: pointer; font-weight: 600; border: 1px solid #2980b9; }
-    .cal-day.available:hover { background: #2980b9; color: white; }
-    .cal-day.selected-cal { background: #e74c3c; color: white; font-weight: 700; }
-    .cal-day.past { color: #444; }
-
-    .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 8px; margin-top: 8px; }
-    .slot-btn-admin { padding: 10px 6px; border: 2px solid #333; border-radius: 8px; background: #0f3460; color: #eee; font-size: 0.85rem; cursor: pointer; text-align: center; transition: all 0.15s; }
-    .slot-btn-admin:hover:not(.taken) { border-color: #e74c3c; color: #e74c3c; }
-    .slot-btn-admin.selected-slot { border-color: #e74c3c; background: #e74c3c; color: white; font-weight: 700; }
-    .slot-btn-admin.taken { background: rgba(46, 204, 113, 0.13); border-color: rgba(46, 204, 113, 0.33); color: #2ecc71; cursor: not-allowed; font-size: 0.75rem; }
-    .selected-info { background: #0f3460; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; font-size: 0.9rem; color: #aaa; }
-    .selected-info strong { color: #5dade2; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BG Party Room 內部管理</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#eef6f3;--surface:#fff;--ink:#17324f;--muted:#63798d;--line:#d9e6e1;--brand:#087f8c;--brand2:#0aa6a6;--accent:#ff7a59;--soft:#e6f5f3;--danger:#d64545;--danger-soft:#fdecec;--ok:#12805c;--warn:#b7791f;--radius:18px;--shadow:0 10px 30px rgba(23,50,79,.10)}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,-apple-system,"Segoe UI","PingFang HK","Microsoft JhengHei",sans-serif;background:radial-gradient(circle at 10% 0,#d9f3ec 0,transparent 32%),var(--bg);color:var(--ink);line-height:1.5}
+button,input,select{font:inherit}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(10,166,166,.45);outline-offset:2px}
+header{background:linear-gradient(135deg,#123c5a,#087f8c 62%,#0aa6a6);color:#fff;padding:24px 18px 30px}
+.header-inner{max-width:1120px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:16px}header h1{font-size:clamp(1.45rem,4vw,2rem)}header p{color:#e6f7f5}
+#logoutBtn{display:none;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.15);color:#fff;border-radius:999px;padding:8px 15px;font-weight:800;cursor:pointer}
+#loginScreen{max-width:420px;margin:-16px auto 36px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:26px;box-shadow:var(--shadow);position:relative}
+#mainScreen{display:none;max-width:1120px;margin:-16px auto 36px;padding:0 14px;position:relative}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h2{font-size:1.12rem;margin-bottom:14px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}.card h2:before{content:"";width:5px;height:24px;border-radius:99px;background:linear-gradient(var(--brand2),var(--accent))}
+.tag-count{font-size:.84rem;color:var(--muted);font-weight:650}
+label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;min-height:46px;padding:10px 12px;border:1px solid #cbd9df;border-radius:12px;background:#fff;color:var(--ink);margin-bottom:13px}
+.checkline{display:flex;gap:9px;align-items:center;font-weight:650;margin-bottom:15px}.checkline input{width:19px;height:19px;min-height:19px;margin:0;accent-color:var(--brand)}
+.btn{border:0;border-radius:11px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:800;background:#e8f0f2;color:var(--ink)}
+.btn-primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}.btn-accent{background:var(--accent);color:#fff}.btn-green{background:var(--ok);color:#fff}.btn-danger{background:var(--danger-soft);color:#a52b2b;border:1px solid #f0b9b9}.btn-sm{min-height:36px;padding:6px 10px;font-size:.82rem;border-radius:9px}.btn:disabled{opacity:.55;cursor:not-allowed}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.quick{margin:2px 0 14px}
+.msg{display:none;border-radius:12px;padding:11px 14px;margin-bottom:14px;font-weight:650}.msg.success{display:block;background:#e3f6ee;color:#0d6749}.msg.error{display:block;background:var(--danger-soft);color:#8f2525}.msg.info{display:block;background:#fff7e8;color:#7a5410}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:13px}table{width:100%;border-collapse:collapse;min-width:920px;font-size:.9rem}th{background:#f0f7f5;color:var(--muted);text-align:left;padding:11px}td{padding:11px;border-top:1px solid #e7efec;vertical-align:middle}tr.cancelled td{opacity:.58}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.76rem;font-weight:850;white-space:nowrap}.b-public{background:#e3f6ee;color:var(--ok)}.b-internal{background:#ffe9e3;color:#b44a2e}.b-confirmed{background:#e6f0ff;color:#245ca8}.b-checkedin{background:#e3f6ee;color:var(--ok)}.b-noshow{background:#fff1d6;color:var(--warn)}.b-cancelled{background:#eceff1;color:#687782}.b-time{background:var(--soft);color:var(--brand)}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:900;letter-spacing:.06em;color:var(--brand)}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap;min-width:190px}.loading{text-align:center;color:var(--muted);padding:22px}
+.calendar-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.calendar-nav button{width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--brand);font-size:1.25rem;cursor:pointer}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.cal-header{text-align:center;font-size:.8rem;font-weight:800;color:var(--muted);padding:5px 0}.cal-day{min-height:46px;border:1px solid transparent;border-radius:12px;background:transparent;color:#b5c2cb;font-weight:700;cursor:not-allowed}.cal-day.available{background:var(--soft);border-color:#bfe5df;color:var(--brand);cursor:pointer}.cal-day.selected{background:var(--brand);color:#fff}.cal-day.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.selected-info{background:var(--soft);border:1px solid #c9e9e4;border-radius:12px;padding:11px 14px;margin-bottom:14px}
+.slot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:9px}.slot-btn{min-height:52px;padding:9px;border:2px solid var(--line);border-radius:13px;background:#fff;cursor:pointer;font-weight:750}.slot-btn.selected{background:var(--brand);border-color:var(--brand);color:#fff}.slot-btn:disabled{background:#f3f5f6;color:#9aabb5;cursor:not-allowed}.slot-btn small{display:block;font-size:.72rem}
+.weekdays{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.weekdays label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:7px 11px;margin:0;cursor:pointer;background:#fbfdfc}.weekdays input{width:17px;height:17px;min-height:17px;margin:0;accent-color:var(--brand)}
+.preset-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.hint{color:var(--muted);font-size:.86rem;margin:-4px 0 13px}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}.stat{background:#f6faf9;border:1px solid var(--line);border-radius:14px;padding:14px}.stat span{display:block;color:var(--muted);font-size:.82rem;font-weight:750}.stat strong{display:block;font-size:1.55rem;line-height:1.2;color:var(--brand)}.stat small{color:var(--muted)}
+.stats-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.mini{border:1px solid var(--line);border-radius:14px;padding:14px}.mini h3{font-size:.98rem;margin-bottom:10px}
+.bar-row{display:grid;grid-template-columns:82px 1fr 42px;gap:8px;align-items:center;margin:7px 0;font-size:.86rem}.bar-track{height:12px;background:#e8f0ee;border-radius:99px;overflow:hidden}.bar-fill{height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2));border-radius:99px;min-width:0}
+.rank-table{min-width:760px}.sort-btn{background:none;border:0;color:inherit;font-weight:850;cursor:pointer;padding:0}
+@media(max-width:700px){.card{padding:16px}.header-inner{align-items:flex-start}table{min-width:0}.table-wrap{border:0;overflow:visible}thead{display:none}tbody,tr,td{display:block}tr{border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:10px;background:#fff}td{border:0;padding:5px 0;display:grid;grid-template-columns:92px 1fr;gap:10px}td:before{content:attr(data-label);color:var(--muted);font-weight:800;font-size:.8rem}.row-actions{min-width:0}.rank-table{min-width:0}.bar-row{grid-template-columns:70px 1fr 38px}}
+</style>
 </head>
 <body>
-<header>
-  <h1>BG Party Room 內部管理系統</h1>
-  <p>僅限當值同事使用</p>
-</header>
+<header><div class="header-inner"><div><h1>BG Party Room 內部管理系統</h1><p>僅限當值同事使用</p></div><button id="logoutBtn" type="button">登出</button></div></header>
 
-<div id="loginScreen">
-  <h2>同事登入</h2>
-  <div id="loginMsg" class="msg"></div>
-  <label for="adminKey">管理密鑰</label>
-  <input type="password" id="adminKey" placeholder="請輸入管理密鑰">
-  <button class="btn btn-red" onclick="doLogin()">登入</button>
-</div>
+<section id="loginScreen" aria-labelledby="loginTitle">
+ <h2 id="loginTitle" style="margin-bottom:16px">同事登入</h2>
+ <div id="loginMsg" class="msg" role="alert"></div>
+ <label for="adminPassword">管理密碼</label>
+ <input type="password" id="adminPassword" autocomplete="current-password" placeholder="請輸入管理密碼">
+ <label class="checkline" for="rememberDevice"><input type="checkbox" id="rememberDevice" checked>記住呢部裝置 30 日</label>
+ <button class="btn btn-primary" id="loginBtn" type="button" style="width:100%">登入</button>
+</section>
 
-<div id="mainScreen">
-  <!-- 預約列表 -->
-  <div class="card">
-    <h2>
-      所有預約記錄
-      <span id="bookingCount" class="tag-count"></span>
-      <button id="logoutBtn" onclick="doLogout()">登出</button>
-    </h2>
-    <div id="adminMsg" class="msg"></div>
-    <div class="row" style="margin-bottom:14px">
-      <div>
-        <label for="filterFrom">開始日期</label>
-        <input type="date" id="filterFrom" onchange="renderTable(allBookings)">
-      </div>
-      <div>
-        <label for="filterTo">結束日期</label>
-        <input type="date" id="filterTo" onchange="renderTable(allBookings)">
-      </div>
-      <div style="display:flex;align-items:flex-end;padding-bottom:14px">
-        <button class="btn btn-blue" onclick="clearFilter()">清除篩選</button>
-        &nbsp;
-        <button class="btn btn-blue" onclick="loadBookings()">重新整理</button>
-      </div>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>狀態</th>
-            <th>日期</th>
-            <th>時間</th>
-            <th>會員號碼／備註</th>
-            <th>用途</th>
-            <th>來源</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody id="bookingBody">
-          <tr><td colspan="7" class="loading">載入中...</td></tr>
-        </tbody>
-      </table>
-    </div>
+<main id="mainScreen">
+ <section class="card" aria-labelledby="listTitle">
+  <h2 id="listTitle">預約記錄 <span id="bookingCount" class="tag-count"></span></h2>
+  <div id="adminMsg" class="msg" role="alert"></div>
+  <div class="actions quick">
+   <button class="btn btn-sm" type="button" data-quick="today">今日</button>
+   <button class="btn btn-sm" type="button" data-quick="week">未來 7 日</button>
+   <button class="btn btn-sm" type="button" data-quick="upcoming">全部未完結</button>
+   <button class="btn btn-sm" type="button" id="refreshBtn">重新整理</button>
   </div>
-
-  <!-- 內部扣起時段 -->
-  <div class="card">
-    <h2>內部扣起時段</h2>
-    <div id="internalMsg" class="msg"></div>
-    <div class="row">
-      <div>
-        <div class="calendar-nav">
-          <button onclick="changeInternalMonth(-1)">&#8249;</button>
-          <span id="internalCalTitle"></span>
-          <button onclick="changeInternalMonth(1)">&#8250;</button>
-        </div>
-        <div class="calendar-grid" id="internalCalGrid"></div>
-      </div>
-    </div>
-
-    <div id="internalSlotSection" style="display:none; margin-top:16px">
-      <div id="internalDateInfo" class="selected-info"></div>
-      <div class="row">
-        <div>
-          <label for="internalDuration">使用時數</label>
-          <select id="internalDuration" onchange="renderInternalSlots()">
-            <option value="1">1 小時</option>
-            <option value="2" selected>2 小時</option>
-          </select>
-        </div>
-        <div>
-          <label for="internalPurpose">使用用途 *</label>
-          <select id="internalPurpose">
-            <option value="">請選擇用途</option>
-            <option value="party_room">Party Room</option>
-            <option value="band">Band</option>
-            <option value="activity">活動</option>
-          </select>
-        </div>
-        <div>
-          <label for="internalNote">備註（顯示為會員號碼欄）</label>
-          <input type="text" id="internalNote" placeholder="例：不無聊的星期天-Danny / 紅日暫停開放...">
-        </div>
-      </div>
-      <div class="slot-grid" id="internalSlots"></div>
-      <br>
-      <button class="btn btn-orange" id="internalSubmitBtn" onclick="submitInternal()" style="display:none">
-        確認扣起此時段
-      </button>
-    </div>
+  <div class="row">
+   <div><label for="searchText">搜尋編號／會員／備註</label><input type="search" id="searchText" placeholder="例：預約編號或會員號碼"></div>
+   <div><label for="filterFrom">開始日期</label><input type="date" id="filterFrom"></div>
+   <div><label for="filterTo">結束日期</label><input type="date" id="filterTo"></div>
+   <div><label for="filterSource">來源</label><select id="filterSource"><option value="">全部</option><option value="public">公眾</option><option value="internal">內部</option></select></div>
+   <div><label for="filterStatus">狀態</label><select id="filterStatus"><option value="">全部</option><option value="confirmed">已確認</option><option value="checked_in">已到場</option><option value="no_show">未到</option><option value="cancelled">已取消</option></select></div>
   </div>
+  <div class="actions" style="margin-bottom:14px"><button class="btn" type="button" id="clearFilterBtn">清除篩選</button></div>
+  <div class="table-wrap"><table><thead><tr><th>預約編號</th><th>狀態</th><th>日期</th><th>時間</th><th>會員號碼／備註</th><th>人數</th><th>用途</th><th>來源</th><th>操作</th></tr></thead><tbody id="bookingBody"><tr><td colspan="9" class="loading">載入中...</td></tr></tbody></table></div>
+ </section>
 
-  <!-- 批次扣起房間：保留原有功能 -->
-  <div class="card">
-    <h2>批次扣起房間 (星期二至日)</h2>
-    <div id="batchMsg" class="msg"></div>
-
-    <div class="row">
-      <div>
-        <label for="batchFrom">開始日期</label>
-        <input type="date" id="batchFrom">
-      </div>
-      <div>
-        <label for="batchTo">結束日期</label>
-        <input type="date" id="batchTo">
-      </div>
-    </div>
-
-    <div style="margin-bottom:14px">
-      <label>重複星期</label>
-      <div style="display:flex;gap:16px;padding:6px 0;flex-wrap:wrap">
-        <label style="cursor:pointer;color:#eee;display:flex;align-items:center;gap:6px">
-          <input type="checkbox" class="batch-day" value="2" style="width:auto;margin:0"> 星期二
-        </label>
-        <label style="cursor:pointer;color:#eee;display:flex;align-items:center;gap:6px">
-          <input type="checkbox" class="batch-day" value="3" style="width:auto;margin:0"> 星期三
-        </label>
-        <label style="cursor:pointer;color:#eee;display:flex;align-items:center;gap:6px">
-          <input type="checkbox" class="batch-day" value="4" style="width:auto;margin:0"> 星期四
-        </label>
-        <label style="cursor:pointer;color:#eee;display:flex;align-items:center;gap:6px">
-          <input type="checkbox" class="batch-day" value="5" style="width:auto;margin:0"> 星期五
-        </label>
-        <label style="cursor:pointer;color:#eee;display:flex;align-items:center;gap:6px">
-          <input type="checkbox" class="batch-day" value="6" style="width:auto;margin:0"> 星期六
-        </label>
-        <label style="cursor:pointer;color:#eee;display:flex;align-items:center;gap:6px">
-          <input type="checkbox" class="batch-day" value="0" style="width:auto;margin:0"> 星期日
-        </label>
-      </div>
-    </div>
-
-    <div class="row">
-      <div>
-        <label for="batchStartTime">每日開始時間</label>
-        <input type="time" id="batchStartTime" value="09:00">
-      </div>
-      <div>
-        <label for="batchEndTime">每日結束時間</label>
-        <input type="time" id="batchEndTime" value="18:00">
-      </div>
-    </div>
-
-    <div>
-      <label for="batchNote">扣起原因 / 備註</label>
-      <input type="text" id="batchNote" value="內部保養" placeholder="例：維護、中心例行保養">
-    </div>
-
-    <button class="btn btn-red" onclick="handleBatchBlock()" style="margin-top:8px">
-      執行批次扣起
-    </button>
+ <section class="card" aria-labelledby="statsTitle">
+  <h2 id="statsTitle">統計 <span class="tag-count">即時按完整預約資料計算</span></h2>
+  <div class="row">
+   <div><label for="statsRange">統計範圍</label><select id="statsRange"><option value="all">全部</option><option value="month">本月</option><option value="3months">最近 3 個月</option><option value="custom">自訂日期</option></select></div>
+   <div><label for="statsFrom">統計開始日期</label><input type="date" id="statsFrom" disabled></div>
+   <div><label for="statsTo">統計結束日期</label><input type="date" id="statsTo" disabled></div>
+   <div><label for="rankSearch">搜尋會員排行榜</label><input type="search" id="rankSearch" placeholder="會員號碼"></div>
   </div>
-
-  <!-- 匯出 Excel -->
-  <div class="card">
-    <h2>匯出預約記錄</h2>
-    <div class="export-row">
-      <div>
-        <label for="exportFrom">開始日期</label>
-        <input type="date" id="exportFrom">
-      </div>
-      <div>
-        <label for="exportTo">結束日期</label>
-        <input type="date" id="exportTo">
-      </div>
-      <div style="padding-bottom:14px">
-        <button class="btn btn-green" onclick="exportExcel()">匯出 Excel</button>
-      </div>
-    </div>
+  <p class="hint" id="statsNote"></p>
+  <div class="stats-grid" id="statsCards"></div>
+  <div class="stats-cols">
+   <div class="mini"><h3>來源分佈</h3><div id="sourceBars"></div></div>
+   <div class="mini"><h3>用途分佈</h3><div id="purposeBars"></div></div>
+   <div class="mini"><h3>星期熱門程度</h3><div id="weekdayBars"></div></div>
+   <div class="mini"><h3>開始時段熱門程度</h3><div id="hourBars"></div></div>
+   <div class="mini"><h3>每月趨勢（最近 6 個月）</h3><div id="monthBars"></div></div>
+   <div class="mini"><h3>到場情況</h3><div id="attendanceBars"></div></div>
   </div>
-</div>
+  <h3 style="margin:18px 0 10px">會員排行榜（只計公眾預約）</h3>
+  <div class="table-wrap"><table class="rank-table"><thead><tr><th>會員號碼</th><th><button class="sort-btn" type="button" data-rank-sort="count">預約次數 ↕</button></th><th><button class="sort-btn" type="button" data-rank-sort="hours">總時數 ↕</button></th><th>已到場</th><th>未到</th><th>取消</th><th>最近預約日期</th></tr></thead><tbody id="rankBody"></tbody></table></div>
+ </section>
 
+ <section class="card" aria-labelledby="internalTitle">
+  <h2 id="internalTitle">內部扣起時段</h2>
+  <div id="internalMsg" class="msg" role="alert"></div>
+  <div class="calendar-nav"><button id="internalPrev" type="button" aria-label="上一個月">‹</button><strong id="internalCalTitle"></strong><button id="internalNext" type="button" aria-label="下一個月">›</button></div>
+  <div class="calendar-grid" id="internalCalGrid"></div>
+  <div id="internalSlotSection" hidden style="margin-top:16px">
+   <div id="internalDateInfo" class="selected-info"></div>
+   <div class="row">
+    <div><label for="internalDuration">使用時數</label><select id="internalDuration"><option value="1">1 小時</option><option value="2" selected>2 小時</option></select></div>
+    <div><label for="internalPurpose">使用用途 *</label><select id="internalPurpose"><option value="">請選擇用途</option><option value="party_room">Party Room</option><option value="band">Band</option><option value="activity">活動</option></select></div>
+    <div><label for="internalNote">備註（顯示為會員號碼欄）</label><input type="text" id="internalNote" placeholder="例：不無聊的星期天-Danny / 紅日暫停開放..."></div>
+   </div>
+   <div class="slot-grid" id="internalSlots"></div>
+   <button class="btn btn-accent" id="internalSubmitBtn" type="button" hidden style="margin-top:14px">確認扣起此時段</button>
+  </div>
+ </section>
+
+ <section class="card" aria-labelledby="batchTitle">
+  <h2 id="batchTitle">批次扣起房間（星期二至日）</h2>
+  <div id="batchMsg" class="msg" role="alert"></div>
+  <div class="preset-row" aria-label="批次常用預設">
+   <button class="btn btn-sm" type="button" data-preset="weekendFull">星期五至日全日</button>
+   <button class="btn btn-sm" type="button" data-preset="weekday">星期二至五 14:00–22:00</button>
+   <button class="btn btn-sm" type="button" data-preset="weekend">星期六至日</button>
+   <button class="btn btn-sm" type="button" data-preset="allFull">星期二至日全日</button>
+  </div>
+  <div class="row">
+   <div><label for="batchFrom">開始日期</label><input type="date" id="batchFrom"></div>
+   <div><label for="batchTo">結束日期</label><input type="date" id="batchTo"></div>
+  </div>
+  <label>重複星期</label>
+  <div class="weekdays" id="batchDays"></div>
+  <label class="checkline" for="batchFullDay"><input type="checkbox" id="batchFullDay">按當日開放時間全日扣起（忽略下面時間）</label>
+  <div class="row">
+   <div><label for="batchStartTime">每日開始時間</label><input type="time" id="batchStartTime" value="09:00"></div>
+   <div><label for="batchEndTime">每日結束時間</label><input type="time" id="batchEndTime" value="18:00"></div>
+   <div><label for="batchPurpose">使用用途</label><select id="batchPurpose"><option value="activity" selected>活動</option><option value="party_room">Party Room</option><option value="band">Band</option></select></div>
+  </div>
+  <label for="batchNote">扣起原因／備註</label>
+  <input type="text" id="batchNote" value="內部保養" placeholder="例：維護、中心例行保養">
+  <button class="btn btn-primary" id="batchBtn" type="button">執行批次扣起</button>
+ </section>
+
+ <section class="card" aria-labelledby="exportTitle">
+  <h2 id="exportTitle">匯出預約記錄</h2>
+  <div class="row">
+   <div><label for="exportFrom">開始日期</label><input type="date" id="exportFrom"></div>
+   <div><label for="exportTo">結束日期</label><input type="date" id="exportTo"></div>
+   <div style="align-self:end;padding-bottom:13px"><button class="btn btn-green" id="exportBtn" type="button">匯出 Excel（含統計）</button></div>
+  </div>
+ </section>
+</main>
 <script>
-  const WORKER_URL = "https://room17booking.voicebgit.workers.dev/";
-  const ADMIN_KEY = "BGIT24148283";
-
-  const HOURS_BY_DAY = {
-    2: { start: 14, end: 22 },
-    3: { start: 14, end: 22 },
-    4: { start: 14, end: 22 },
-    5: { start: 14, end: 22 },
-    6: { start: 11, end: 22 },
-    0: { start: 11, end: 18 }
-  };
-
-  let allBookings = [];
-  let adminHeaders = { "Content-Type": "application/json", "X-Admin-Key": ADMIN_KEY };
-  let internalYear, internalMonth, internalSelectedDate = null, internalSelectedStart = null;
-
-  document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('adminKey').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') doLogin();
-    });
-  });
-
-  // 用途顯示：同時供列表及 Excel 使用。
-  function getPurposeText(value) {
-    const purpose = String(value ?? '').trim();
-    if (purpose === 'party_room' || purpose.toLowerCase() === 'party room') return 'Party Room';
-    if (purpose.toLowerCase() === 'band') return 'Band';
-    if (purpose === 'activity' || purpose === '活動') return '活動';
-    return purpose || '—';
-  }
-
-  function escapeHtml(value) {
-    return String(value ?? '').replace(/[&<>"']/g, m => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#039;'
-    }[m]));
-  }
-
-  function doLogin() {
-    const key = document.getElementById('adminKey').value.trim();
-    if (key === ADMIN_KEY) {
-      document.getElementById('loginScreen').style.display = 'none';
-      document.getElementById('mainScreen').style.display = 'block';
-      const now = new Date();
-      internalYear = now.getFullYear();
-      internalMonth = now.getMonth();
-      loadBookings();
-      renderInternalCalendar();
-    } else {
-      const msg = document.getElementById('loginMsg');
-      msg.textContent = '密鑰錯誤，請重試。';
-      msg.className = 'msg error';
-    }
-  }
-
-  function doLogout() {
-    document.getElementById('loginScreen').style.display = 'block';
-    document.getElementById('mainScreen').style.display = 'none';
-    document.getElementById('adminKey').value = '';
-  }
-
-  async function loadBookings() {
-    try {
-      const res = await fetch(WORKER_URL, { headers: adminHeaders });
-      const json = await res.json();
-      allBookings = json.data || [];
-      renderTable(allBookings);
-      document.getElementById('bookingCount').textContent = '共 ' + allBookings.length + ' 筆';
-    } catch (e) {
-      document.getElementById('bookingBody').innerHTML =
-        '<tr><td colspan="7" class="loading">載入失敗，請重新整理。</td></tr>';
-    }
-  }
-
-  function clearFilter() {
-    document.getElementById('filterFrom').value = '';
-    document.getElementById('filterTo').value = '';
-    renderTable(allBookings);
-  }
-
-  function renderTable(data) {
-    const filterFrom = document.getElementById('filterFrom').value;
-    const filterTo = document.getElementById('filterTo').value;
-    const now = new Date();
-    const tbody = document.getElementById('bookingBody');
-
-    let filtered = data;
-
-    if (filterFrom || filterTo) {
-      filtered = data.filter(b => {
-        const d = formatDate(new Date(b.startTime));
-        if (filterFrom && d < filterFrom) return false;
-        if (filterTo && d > filterTo) return false;
-        return true;
-      });
-    } else {
-      filtered = filtered.filter(b => new Date(b.endTime) > now);
-    }
-
-    if (filtered.length === 0) {
-      tbody.innerHTML =
-        '<tr><td colspan="7" class="loading">' +
-        ((filterFrom || filterTo) ? '所選日期範圍內沒有預約記錄。' : '暫無未完結的預約記錄。') +
-        '</td></tr>';
-      return;
-    }
-
-    const sorted = [...filtered].sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
-    tbody.innerHTML = sorted.map((b) => {
-      const start = new Date(b.startTime);
-      const end = new Date(b.endTime);
-      const isPast = end < now;
-      const isOngoing = start <= now && end > now;
-
-      const statusBadge = isPast
-        ? '<span class="badge badge-past">已結束</span>'
-        : isOngoing
-          ? '<span class="badge badge-public" style="background:rgba(41,128,185,0.2);color:#2980b9">進行中</span>'
-          : '<span class="badge badge-upcoming">即將到來</span>';
-
-      const sourceBadge = (b.source === '公眾' || b.source === 'Public')
-        ? '<span class="badge badge-public">公眾</span>'
-        : '<span class="badge badge-internal">內部</span>';
-
-      const dateStr = start.toLocaleDateString('zh-HK', {
-        year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short'
-      });
-      const timeStr =
-        start.toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit', hour12: false }) +
-        ' - ' +
-        end.toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit', hour12: false });
-
-      return (
-        '<tr>' +
-        '<td>' + statusBadge + '</td>' +
-        '<td>' + escapeHtml(dateStr) + '</td>' +
-        '<td>' + escapeHtml(timeStr) + '</td>' +
-        '<td><strong style="color:#f39c12">' +
-          escapeHtml(b.memberId || b.memberid || '—') +
-        '</strong></td>' +
-        '<td>' + escapeHtml(getPurposeText(b.purpose)) + '</td>' +
-        '<td>' + sourceBadge + '</td>' +
-        '<td>' +
-          '<button class="btn btn-sm" ' +
-          'style="background:rgba(231,76,60,0.2);color:#e74c3c;border:1px solid rgba(231,76,60,0.3)" ' +
-          'data-start="' + escapeHtml(b.startTime) + '" ' +
-          'onclick="deleteBooking(this.dataset.start)">' +
-          '刪除</button>' +
-        '</td>' +
-        '</tr>'
-      );
-    }).join('');
-  }
-
-async function deleteBooking(startTime) {
-  if (!confirm('確定要刪除這筆預約嗎？')) return;
-
-  try {
-    const res = await fetch(
-      WORKER_URL + '?startTime=' + encodeURIComponent(startTime),
-      {
-        method: 'DELETE',
-        headers: adminHeaders
-      }
-    );
-
-    const result = await res.json();
-
-    if (!res.ok || result.status !== 'success') {
-      showAdminMsg('刪除失敗，請重試。', 'error');
-      return;
-    }
-
-    // 後端回報成功後，立即移除目前畫面中的紀錄。
-    allBookings = allBookings.filter(b => b.startTime !== startTime);
-
-    renderTable(allBookings);
-
-    document.getElementById('bookingCount').textContent =
-      '共 ' + allBookings.length + ' 筆';
-
-    // 如正在選擇內部扣起時段，同步更新可用時段。
-    if (internalSelectedDate) {
-      renderInternalSlots();
-    }
-
-    showAdminMsg('預約已成功刪除。', 'success');
-  } catch (e) {
-    console.error('刪除預約失敗：', e);
-    showAdminMsg(
-      '網絡異常，未能確認刪除結果，請重新整理核對。',
-      'error'
-    );
-  }
+'use strict';
+const WORKER_URL='https://room17booking.voicebgit.workers.dev/';
+const HOURS_BY_DAY={2:{start:14,end:22},3:{start:14,end:22},4:{start:14,end:22},5:{start:14,end:22},6:{start:11,end:22},0:{start:11,end:18}};
+const TOKEN_KEY='partyRoomAdminToken',EXP_KEY='partyRoomAdminExpiresAt';
+let allBookings=[],authToken='',internalYear,internalMonth,internalSelectedDate=null,internalSelectedStart=null,rankSort={key:'count',dir:-1};
+const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
+const apiUrl=path=>new URL(path,WORKER_URL).toString();
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+const dateKey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const startOf=b=>new Date(b.startTime),endOf=b=>new Date(b.endTime);
+const hoursOf=b=>Math.max(0,(endOf(b)-startOf(b))/3600000);
+function normSource(v){const s=String(v??'').trim().toLowerCase();if(s==='public'||s==='公眾')return'public';if(s==='internal'||s==='內部')return'internal';return'other'}
+function normStatus(v){const s=String(v??'').trim().toLowerCase();return s||'confirmed'}
+function purposeText(v){const p=String(v??'').trim();if(p==='party_room'||p.toLowerCase()==='party room')return'Party Room';if(p.toLowerCase()==='band')return'Band';if(p==='activity'||p==='活動')return'活動';return p||'未填寫'}
+function statusText(s){return{confirmed:'已確認',checked_in:'已到場',no_show:'未到',cancelled:'已取消'}[s]||s}
+function showMsg(id,text,type='success',sticky=false){const el=$(id);el.textContent=text;el.className='msg '+type;if(!sticky)setTimeout(()=>{if(el.textContent===text)el.className='msg'},4500)}
+function saveToken(token,expiresAt,remember){authToken=token;const store=remember?localStorage:sessionStorage,other=remember?sessionStorage:localStorage;store.setItem(TOKEN_KEY,token);store.setItem(EXP_KEY,expiresAt||'');other.removeItem(TOKEN_KEY);other.removeItem(EXP_KEY)}
+function readToken(){for(const store of[localStorage,sessionStorage]){const token=store.getItem(TOKEN_KEY),exp=store.getItem(EXP_KEY);if(token&&(!exp||new Date(exp).getTime()>Date.now()))return token;if(token){store.removeItem(TOKEN_KEY);store.removeItem(EXP_KEY)}}return''}
+function clearToken(){authToken='';[localStorage,sessionStorage].forEach(s=>{s.removeItem(TOKEN_KEY);s.removeItem(EXP_KEY)})}
+async function api(path,options={}){const headers={Accept:'application/json',...(options.headers||{})};if(options.body)headers['Content-Type']='application/json';if(authToken)headers.Authorization='Bearer '+authToken;const res=await fetch(apiUrl(path),{...options,headers});const json=await res.json().catch(()=>({}));if(res.status===401&&path!=='/admin/login'){clearToken();showLogin();showMsg('loginMsg','登入已過期，請重新登入。','error',true)}return{res,json}}
+function showLogin(){$('loginScreen').style.display='block';$('mainScreen').style.display='none';$('logoutBtn').style.display='none'}
+function showMain(){$('loginScreen').style.display='none';$('mainScreen').style.display='block';$('logoutBtn').style.display='block'}
+async function doLogin(){
+ const password=$('adminPassword').value;if(!password)return showMsg('loginMsg','請輸入管理密碼。','error');
+ const btn=$('loginBtn');btn.disabled=true;btn.textContent='登入中...';
+ try{const{res,json}=await api('/admin/login',{method:'POST',body:JSON.stringify({password,remember:$('rememberDevice').checked})});
+  if(!res.ok||json.status!=='success'||!json.token)throw new Error(json.message||'密碼錯誤，請重試。');
+  saveToken(json.token,json.expiresAt,$('rememberDevice').checked);$('adminPassword').value='';enterAdmin();
+ }catch(e){showMsg('loginMsg',e.message||'登入失敗，請重試。','error',true)}
+ finally{btn.disabled=false;btn.textContent='登入'}
 }
-
-  function changeInternalMonth(dir) {
-    internalMonth += dir;
-    if (internalMonth > 11) { internalMonth = 0; internalYear++; }
-    if (internalMonth < 0) { internalMonth = 11; internalYear--; }
-    internalSelectedDate = null;
-    internalSelectedStart = null;
-    document.getElementById('internalSlotSection').style.display = 'none';
-    renderInternalCalendar();
-  }
-
-  function renderInternalCalendar() {
-    const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
-    document.getElementById('internalCalTitle').textContent =
-      internalYear + '年 ' + months[internalMonth];
-
-    const grid = document.getElementById('internalCalGrid');
-    grid.innerHTML = '';
-
-    ['日', '一', '二', '三', '四', '五', '六'].forEach(d => {
-      const h = document.createElement('div');
-      h.className = 'cal-header';
-      h.textContent = d;
-      grid.appendChild(h);
-    });
-
-    const firstDay = new Date(internalYear, internalMonth, 1).getDay();
-    const daysInMonth = new Date(internalYear, internalMonth + 1, 0).getDate();
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    for (let i = 0; i < firstDay; i++) {
-      const e = document.createElement('div');
-      e.className = 'cal-day';
-      grid.appendChild(e);
-    }
-
-    for (let d = 1; d <= daysInMonth; d++) {
-      const date = new Date(internalYear, internalMonth, d);
-      const dow = date.getDay();
-      const isAvail = Boolean(HOURS_BY_DAY[dow]);
-      const isPast = date < today;
-      const dateStr = formatDate(date);
-      const cell = document.createElement('div');
-      cell.textContent = d;
-      cell.className = 'cal-day';
-
-      if (!isPast && isAvail) {
-        cell.classList.add('available');
-        if (internalSelectedDate === dateStr) cell.classList.add('selected-cal');
-        cell.onclick = () => selectInternalDate(date, dow, dateStr, cell);
-      } else {
-        cell.style.color = '#444';
-        cell.classList.add('past');
-      }
-      grid.appendChild(cell);
-    }
-  }
-
-  function selectInternalDate(date, dow, dateStr, clickedCell) {
-    document.querySelectorAll('#internalCalGrid .cal-day.selected-cal')
-      .forEach(c => c.classList.remove('selected-cal'));
-    clickedCell.classList.add('selected-cal');
-    internalSelectedDate = dateStr;
-    internalSelectedStart = null;
-
-    const days = ['日', '一', '二', '三', '四', '五', '六'];
-    const hours = HOURS_BY_DAY[dow];
-    const info = document.getElementById('internalDateInfo');
-    info.innerHTML =
-      '已選擇：<strong>' + dateStr + '（星期' + days[dow] + '）</strong> ' +
-      '可用時段：<strong>' + hours.start + ':00 - ' + hours.end + ':00</strong>';
-
-    document.getElementById('internalSlotSection').style.display = 'block';
-    document.getElementById('internalSubmitBtn').style.display = 'none';
-    renderInternalSlots();
-  }
-
-  function renderInternalSlots() {
-    if (!internalSelectedDate) return;
-
-    const duration = parseInt(document.getElementById('internalDuration').value);
-    const [y, m, d] = internalSelectedDate.split('-').map(Number);
-    const date = new Date(y, m - 1, d);
-    const dow = date.getDay();
-    const hours = HOURS_BY_DAY[dow];
-
-    if (!hours) return;
-
-    const container = document.getElementById('internalSlots');
-    container.innerHTML = '';
-    internalSelectedStart = null;
-    document.getElementById('internalSubmitBtn').style.display = 'none';
-
-    const dayBooked = [];
-    allBookings.forEach(b => {
-      const bd = new Date(b.startTime);
-      if (formatDate(bd) === internalSelectedDate) {
-        dayBooked.push({ start: bd.getHours(), end: new Date(b.endTime).getHours() });
-      }
-    });
-
-    const now = new Date();
-
-    for (let h = hours.start; h <= hours.end - duration; h++) {
-      const endH = h + duration;
-      const taken = dayBooked.some(b => h < b.end && endH > b.start);
-
-      const slotStart = new Date(y, m - 1, d, h, 0, 0);
-      const slotEnd = new Date(slotStart.getTime() + duration * 3600000);
-      const isPastSlot = slotEnd <= now;
-      const disabled = taken || isPastSlot;
-
-      const btn = document.createElement('button');
-      btn.className = 'slot-btn-admin' + (disabled ? ' taken' : '');
-      btn.innerHTML = h + ':00<br><small>-' + endH + ':00</small>';
-
-      if (taken) {
-        btn.innerHTML += '<br><small>已預約</small>';
-      } else if (isPastSlot) {
-        btn.innerHTML += '<br><small>已過去</small>';
-      } else {
-        btn.onclick = () => selectInternalSlot(btn, h, endH);
-      }
-
-      container.appendChild(btn);
-    }
-  }
-
-  function selectInternalSlot(btn, startH, endH) {
-    document.querySelectorAll('.slot-btn-admin.selected-slot')
-      .forEach(b => b.classList.remove('selected-slot'));
-    btn.classList.add('selected-slot');
-    internalSelectedStart = startH;
-    document.getElementById('internalSubmitBtn').style.display = 'block';
-    document.getElementById('internalSubmitBtn').textContent =
-      '確認扣起 ' + internalSelectedDate + ' ' + startH + ':00-' + endH + ':00';
-  }
-
- async function submitInternal() {
-  if (!internalSelectedDate || internalSelectedStart === null) {
-    showInternalMsg('請先選擇日期及時段。', 'error');
-    return;
-  }
-
-  const purpose = document.getElementById('internalPurpose').value;
-
-  if (!['party_room', 'band', 'activity'].includes(purpose)) {
-    showInternalMsg('請選擇使用用途。', 'error');
-    document.getElementById('internalPurpose').focus();
-    return;
-  }
-
-  const duration = parseInt(
-    document.getElementById('internalDuration').value
-  );
-
-  const note =
-    document.getElementById('internalNote').value.trim() || '內部';
-
-  const startHStr =
-    String(internalSelectedStart).padStart(2, '0');
-
-  const endHStr =
-    String(internalSelectedStart + duration).padStart(2, '0');
-
-  const startISO = new Date(
-    `${internalSelectedDate}T${startHStr}:00:00+08:00`
-  ).toISOString();
-
-  const endISO = new Date(
-    `${internalSelectedDate}T${endHStr}:00:00+08:00`
-  ).toISOString();
-
-  if (new Date(endISO) <= new Date()) {
-    renderInternalSlots();
-    showInternalMsg(
-      '抱歉，你選擇的時段已經完結，請重新選擇。',
-      'error'
-    );
-    return;
-  }
-
-  try {
-    const res = await fetch(WORKER_URL, {
-      method: 'POST',
-      headers: adminHeaders,
-      body: JSON.stringify({
-        memberId: note,
-        startTime: startISO,
-        endTime: endISO,
-        source: '內部',
-        purpose
-      })
-    });
-
-    const result = await res.json();
-
-    if (res.ok && result.status === 'success') {
-      showInternalMsg('時段已成功扣起！', 'success');
-
-      document.getElementById('internalNote').value = '';
-      document.getElementById('internalPurpose').value = '';
-      document.getElementById('internalSubmitBtn').style.display = 'none';
-
-      internalSelectedStart = null;
-      await loadBookings();
-    } else if (result.message === 'Time slot already booked') {
-      renderInternalSlots();
-      showInternalMsg(
-        '抱歉，該時段剛剛已被其他人預約或扣起，請重新選擇。',
-        'error'
-      );
-    } else {
-      showInternalMsg('提交失敗，請重試。', 'error');
-    }
-  } catch (e) {
-    console.error('內部扣起失敗：', e);
-    showInternalMsg('網絡錯誤，請稍後再試。', 'error');
-  }
+function doLogout(){clearToken();allBookings=[];$('adminPassword').value='';showLogin()}
+function enterAdmin(){showMain();const now=new Date();internalYear=now.getFullYear();internalMonth=now.getMonth();setQuickFilter('today',false);renderInternalCalendar();loadBookings()}
+async function loadBookings(){
+ $('bookingBody').innerHTML='<tr><td colspan="9" class="loading">載入中...</td></tr>';
+ try{const{res,json}=await api('/admin/bookings');if(!res.ok||json.status!=='success'||!Array.isArray(json.data))throw new Error(json.message||'載入失敗');
+  allBookings=json.data;$('bookingCount').textContent='共 '+allBookings.length+' 筆';renderTable();renderStats();if(internalSelectedDate)renderInternalSlots();
+ }catch(e){if(authToken)$('bookingBody').innerHTML='<tr><td colspan="9" class="loading">載入失敗，請重新整理。</td></tr>';console.error(e)}
 }
-
-  function exportExcel() {
-    const from = document.getElementById('exportFrom').value;
-    const to = document.getElementById('exportTo').value;
-
-    if (!from || !to) {
-      showAdminMsg('請選擇開始及結束日期。', 'error');
-      return;
-    }
-
-    if (to < from) {
-      showAdminMsg('結束日期不能早於開始日期。', 'error');
-      return;
-    }
-
-    const fromDate = new Date(from);
-    const toDate = new Date(to + 'T23:59:59');
-    const filtered = allBookings.filter(b => {
-      const t = new Date(b.startTime);
-      return t >= fromDate && t <= toDate;
-    });
-
-    if (filtered.length === 0) {
-      showAdminMsg('所選日期範圍內沒有預約記錄。', 'error');
-      return;
-    }
-
-    const exportData = filtered.map(b => ({
-      '預約日期': new Date(b.startTime).toLocaleDateString('zh-HK'),
-      '開始時間': new Date(b.startTime).toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' }),
-      '結束時間': new Date(b.endTime).toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' }),
-      '會員號碼／備註': b.memberId || b.memberid || '',
-      '用途': getPurposeText(b.purpose),
-      '來源': b.source || ''
-    }));
-
-    const worksheet = XLSX.utils.json_to_sheet(exportData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, '預約記錄');
-    XLSX.writeFile(workbook, 'PartyRoom_預約紀錄_' + from + '_至_' + to + '.xlsx');
-  }
-
-  function showAdminMsg(text, type) {
-    const msg = document.getElementById('adminMsg');
-    msg.textContent = text;
-    msg.className = 'msg ' + type;
-    setTimeout(() => { msg.className = 'msg'; }, 4000);
-  }
-
-  function showInternalMsg(text, type) {
-    const msg = document.getElementById('internalMsg');
-    msg.textContent = text;
-    msg.className = 'msg ' + type;
-    setTimeout(() => { msg.className = 'msg'; }, 4000);
-  }
-
-  function formatDate(date) {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  }
-
-  async function handleBatchBlock() {
-    const fromStr = document.getElementById('batchFrom').value;
-    const toStr = document.getElementById('batchTo').value;
-    const startTimeStr = document.getElementById('batchStartTime').value;
-    const endTimeStr = document.getElementById('batchEndTime').value;
-    const note = document.getElementById('batchNote').value.trim() || '內部扣起';
-
-    const selectedDays = Array.from(document.querySelectorAll('.batch-day:checked'))
-      .map(cb => parseInt(cb.value));
-
-    if (!fromStr || !toStr) {
-      showBatchMsg('請選擇開始及結束日期。', 'error');
-      return;
-    }
-    if (!startTimeStr || !endTimeStr) {
-      showBatchMsg('請選擇每日開始與結束時間。', 'error');
-      return;
-    }
-    if (selectedDays.length === 0) {
-      showBatchMsg('請至少勾選一個重複星期。', 'error');
-      return;
-    }
-    if (toStr < fromStr) {
-      showBatchMsg('結束日期不能早於開始日期。', 'error');
-      return;
-    }
-
-    const startDate = new Date(fromStr + 'T00:00:00');
-    const endDate = new Date(toStr + 'T23:59:59');
-
-    const bookingsToCreate = [];
-    let current = new Date(startDate);
-
-    while (current <= endDate) {
-      const dow = current.getDay();
-      if (selectedDays.includes(dow)) {
-        const datePrefix = formatDate(current);
-        const startISO = new Date(datePrefix + 'T' + startTimeStr + ':00+08:00').toISOString();
-        const endISO = new Date(datePrefix + 'T' + endTimeStr + ':00+08:00').toISOString();
-
-        bookingsToCreate.push({
-          memberId: note,
-          startTime: startISO,
-          endTime: endISO,
-          source: '內部'
-        });
-      }
-      current.setDate(current.getDate() + 1);
-    }
-
-    if (bookingsToCreate.length === 0) {
-      showBatchMsg('指定日期範圍內沒有符合條件的星期選項。', 'error');
-      return;
-    }
-
-    if (!confirm(`即將批次扣起共 ${bookingsToCreate.length} 個時段，是否確認執行？`)) {
-      return;
-    }
-
-    try {
-      const res = await fetch(WORKER_URL, {
-        method: 'POST',
-        headers: adminHeaders,
-        body: JSON.stringify({
-          action: 'batch_create',
-          bookings: bookingsToCreate
-        })
-      });
-
-      const result = await res.json();
-
-      if (result.status === 'success') {
-        let msgText = `成功扣起 ${result.insertedCount || bookingsToCreate.length} 個時段！`;
-        if (result.conflicts && result.conflicts.length > 0) {
-          msgText += `（其中 ${result.conflicts.length} 個時段因時段重疊被自動略過）`;
-        }
-        showBatchMsg(msgText, 'success');
-        loadBookings();
-      } else {
-        showBatchMsg('批次扣起失敗：' + (result.message || '未知錯誤'), 'error');
-      }
-    } catch (e) {
-      showBatchMsg('網絡錯誤，請稍後再試。', 'error');
-    }
-  }
-
-  function showBatchMsg(text, type) {
-    const msg = document.getElementById('batchMsg');
-    msg.textContent = text;
-    msg.className = 'msg ' + type;
-    setTimeout(() => { msg.className = 'msg'; }, 4000);
-  }
+function setQuickFilter(kind,render=true){
+ const today=new Date(),key=dateKey(today);
+ if(kind==='today'){$('filterFrom').value=key;$('filterTo').value=key}
+ if(kind==='week'){const end=new Date(today);end.setDate(end.getDate()+6);$('filterFrom').value=key;$('filterTo').value=dateKey(end)}
+ if(kind==='upcoming'){$('filterFrom').value=key;$('filterTo').value=''}
+ if(render)renderTable();
+}
+function filteredBookings(){
+ const q=$('searchText').value.trim().toLowerCase(),from=$('filterFrom').value,to=$('filterTo').value,source=$('filterSource').value,status=$('filterStatus').value;
+ return allBookings.filter(b=>{
+  const key=dateKey(startOf(b));
+  if(from&&key<from)return false;if(to&&key>to)return false;
+  if(source&&normSource(b.source)!==source)return false;
+  if(status&&normStatus(b.status)!==status)return false;
+  if(q&&![b.bookingCode,b.memberId,b.purpose].some(v=>String(v??'').toLowerCase().includes(q)))return false;
+  return true;
+ }).sort((a,b)=>startOf(a)-startOf(b));
+}
+function renderTable(){
+ const rows=filteredBookings(),now=new Date(),tbody=$('bookingBody');
+ $('bookingCount').textContent='顯示 '+rows.length+' / 共 '+allBookings.length+' 筆';
+ if(!rows.length){tbody.innerHTML='<tr><td colspan="9" class="loading">所選條件下沒有預約記錄。</td></tr>';return}
+ tbody.innerHTML=rows.map(b=>{
+  const s=startOf(b),e=endOf(b),status=normStatus(b.status),source=normSource(b.source);
+  const timeBadge=e<=now?'<span class="badge b-time">已結束</span>':s<=now?'<span class="badge b-time">進行中</span>':'<span class="badge b-time">即將到來</span>';
+  const dateStr=s.toLocaleDateString('zh-HK',{year:'numeric',month:'2-digit',day:'2-digit',weekday:'short'});
+  const timeStr=s.toLocaleTimeString('zh-HK',{hour:'2-digit',minute:'2-digit',hour12:false})+' - '+e.toLocaleTimeString('zh-HK',{hour:'2-digit',minute:'2-digit',hour12:false});
+  const party=(b.partySize===''||b.partySize==null)?'—':esc(b.partySize);
+  let actions='';
+  if(status==='cancelled')actions='<button class="btn btn-sm" data-action="confirmed">恢復</button>';
+  else actions=(status!=='checked_in'?'<button class="btn btn-sm" data-action="checked_in">已到場</button>':'')+(status!=='no_show'?'<button class="btn btn-sm" data-action="no_show">未到</button>':'')+(status!=='confirmed'?'<button class="btn btn-sm" data-action="confirmed">恢復確認</button>':'')+'<button class="btn btn-sm btn-danger" data-action="cancelled">取消</button>';
+  return '<tr class="'+(status==='cancelled'?'cancelled':'')+'" data-code="'+esc(b.bookingCode||'')+'" data-start="'+esc(b.startTime)+'">'
+  +'<td data-label="編號"><span class="code">'+esc(b.bookingCode||'—')+'</span></td>'
+  +'<td data-label="狀態"><span class="badge b-'+esc(status.replace('_',''))+'">'+esc(statusText(status))+'</span> '+timeBadge+'</td>'
+  +'<td data-label="日期">'+esc(dateStr)+'</td><td data-label="時間">'+esc(timeStr)+'</td>'
+  +'<td data-label="會員／備註"><strong>'+esc(b.memberId||'—')+'</strong></td>'
+  +'<td data-label="人數">'+party+'</td><td data-label="用途">'+esc(purposeText(b.purpose))+'</td>'
+  +'<td data-label="來源"><span class="badge '+(source==='public'?'b-public':'b-internal')+'">'+(source==='public'?'公眾':source==='internal'?'內部':'其他')+'</span></td>'
+  +'<td data-label="操作"><div class="row-actions">'+actions+'</div></td></tr>';
+ }).join('');
+ tbody.querySelectorAll('button[data-action]').forEach(btn=>btn.addEventListener('click',()=>{const tr=btn.closest('tr');updateStatus(tr.dataset.code,tr.dataset.start,btn.dataset.action,btn)}));
+}
+async function updateStatus(bookingCode,startTime,status,btn){
+ if(status==='cancelled'&&!confirm('確定取消這筆預約嗎？取消後時段會重新開放，紀錄會保留。'))return;
+ btn.disabled=true;
+ try{const{res,json}=await api('/admin/action',{method:'POST',body:JSON.stringify({action:'update_status',bookingCode,startTime,status})});
+  if(!res.ok||json.status!=='success')throw new Error(json.message||'更新失敗');
+  const row=allBookings.find(b=>(bookingCode&&b.bookingCode===bookingCode)||b.startTime===startTime);if(row)row.status=status;
+  renderTable();renderStats();if(internalSelectedDate)renderInternalSlots();showMsg('adminMsg','狀態已更新為「'+statusText(status)+'」。');
+ }catch(e){showMsg('adminMsg',e.message||'更新失敗，請重試。','error');btn.disabled=false}
+}
+/* ===== 統計 ===== */
+function statsScope(){
+ const mode=$('statsRange').value,now=new Date();let from='',to='';
+ if(mode==='month'){from=dateKey(new Date(now.getFullYear(),now.getMonth(),1));to=dateKey(new Date(now.getFullYear(),now.getMonth()+1,0))}
+ if(mode==='3months'){const d=new Date(now.getFullYear(),now.getMonth()-2,1);from=dateKey(d);to=dateKey(new Date(now.getFullYear(),now.getMonth()+1,0))}
+ if(mode==='custom'){from=$('statsFrom').value;to=$('statsTo').value}
+ return{mode,from,to,rows:allBookings.filter(b=>{const k=dateKey(startOf(b));return(!from||k>=from)&&(!to||k<=to)})};
+}
+function countBy(rows,fn){const m=new Map();rows.forEach(b=>{const k=fn(b);m.set(k,(m.get(k)||0)+1)});return[...m.entries()].sort((a,b)=>b[1]-a[1])}
+function bars(el,entries){const max=Math.max(1,...entries.map(e=>e[1]));$(el).innerHTML=entries.length?entries.map(([label,value])=>'<div class="bar-row"><span>'+esc(label)+'</span><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(value/max*100)+'%"></div></div><strong>'+esc(value)+'</strong></div>').join(''):'<p class="hint">暫無資料</p>'}
+function memberRanking(rows,ignoreSearch=false){
+ const map=new Map();
+ rows.filter(b=>normSource(b.source)==='public'&&String(b.memberId??'').trim()).forEach(b=>{
+  const id=String(b.memberId).trim(),status=normStatus(b.status);
+  if(!map.has(id))map.set(id,{memberId:id,count:0,hours:0,checked_in:0,no_show:0,cancelled:0,latest:null});
+  const r=map.get(id);r.count++;if(status!=='cancelled')r.hours+=hoursOf(b);if(r[status]!==undefined)r[status]++;
+  if(!r.latest||startOf(b)>r.latest)r.latest=startOf(b);
+ });
+ let list=[...map.values()];const q=ignoreSearch?'':$('rankSearch').value.trim().toLowerCase();if(q)list=list.filter(r=>r.memberId.toLowerCase().includes(q));
+ list.sort((a,b)=>(a[rankSort.key]-b[rankSort.key])*rankSort.dir||b.count-a.count);return list;
+}
+function computeStats(rows){
+ const effective=rows.filter(b=>normStatus(b.status)!=='cancelled');
+ const checked=rows.filter(b=>normStatus(b.status)==='checked_in').length,noShow=rows.filter(b=>normStatus(b.status)==='no_show').length,cancelled=rows.filter(b=>normStatus(b.status)==='cancelled').length;
+ const partyRows=effective.filter(b=>b.partySize!==''&&b.partySize!=null&&Number.isFinite(Number(b.partySize)));
+ const partyTotal=partyRows.reduce((s,b)=>s+Number(b.partySize),0);
+ const todayKey=dateKey(new Date()),now=new Date(),monthPrefix=now.getFullYear()+'-'+pad(now.getMonth()+1);
+ return{total:rows.length,effective:effective.length,hours:effective.reduce((s,b)=>s+hoursOf(b),0),members:new Set(rows.filter(b=>normSource(b.source)==='public'&&String(b.memberId??'').trim()).map(b=>String(b.memberId).trim())).size,
+ today:allBookings.filter(b=>dateKey(startOf(b))===todayKey&&normStatus(b.status)!=='cancelled').length,
+ month:allBookings.filter(b=>dateKey(startOf(b)).startsWith(monthPrefix)&&normStatus(b.status)!=='cancelled').length,
+ checked,noShow,cancelled,noShowRate:(checked+noShow)?noShow/(checked+noShow)*100:null,partyTotal,partyAvg:partyRows.length?partyTotal/partyRows.length:null,partySample:partyRows.length,effectiveRows:effective};
+}
+function renderStats(){
+ const scope=statsScope(),rows=scope.rows,s=computeStats(rows),eff=s.effectiveRows;
+ $('statsFrom').disabled=scope.mode!=='custom';$('statsTo').disabled=scope.mode!=='custom';
+ $('statsNote').textContent='口徑：按預約開始日期篩選；舊資料狀態空白當「已確認」；總時數、來源／用途／星期／時段／趨勢只計未取消預約；排行榜只計來源為 public／公眾嘅會員，內部備註唔當會員；人數空白不計入人次平均。'+(scope.from?' 範圍：'+scope.from+' 至 '+(scope.to||'不限')+'。':' 範圍：全部。');
+ const cards=[['總預約次數',s.total,'含已取消'],['有效預約',s.effective,'未取消'],['總時數',s.hours.toFixed(1),'小時（未取消）'],['獨立會員數',s.members,'只計公眾'],['今日預約',s.today,'未取消'],['本月預約',s.month,'未取消'],['已到場',s.checked,''],['未到',s.noShow,''],['取消',s.cancelled,''],['未到率',s.noShowRate==null?'—':s.noShowRate.toFixed(1)+'%','未到 ÷（已到場＋未到）'],['有紀錄人次',s.partyTotal,'樣本 '+s.partySample+' 筆'],['平均人數',s.partyAvg==null?'—':s.partyAvg.toFixed(1),'樣本 '+s.partySample+' 筆']];
+ $('statsCards').innerHTML=cards.map(c=>'<div class="stat"><span>'+esc(c[0])+'</span><strong>'+esc(c[1])+'</strong><small>'+esc(c[2])+'</small></div>').join('');
+ bars('sourceBars',countBy(eff,b=>({public:'公眾',internal:'內部',other:'其他／未分類'}[normSource(b.source)])));
+ bars('purposeBars',countBy(eff,b=>purposeText(b.purpose)));
+ const wd=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'],wdCounts=wd.map((label,i)=>[label,eff.filter(b=>startOf(b).getDay()===i).length]);
+ bars('weekdayBars',[...wdCounts.slice(1),wdCounts[0]]);
+ bars('hourBars',countBy(eff,b=>pad(startOf(b).getHours())+':00').sort((a,b)=>a[0].localeCompare(b[0])));
+ const months=[];for(let i=5;i>=0;i--){const d=new Date(new Date().getFullYear(),new Date().getMonth()-i,1),prefix=d.getFullYear()+'-'+pad(d.getMonth()+1);months.push([d.getFullYear()+'/'+pad(d.getMonth()+1),eff.filter(b=>dateKey(startOf(b)).startsWith(prefix)).length])}
+ bars('monthBars',months);
+ bars('attendanceBars',[['已到場',s.checked],['未到',s.noShow],['已取消',s.cancelled],['已確認',rows.filter(b=>normStatus(b.status)==='confirmed').length]]);
+ const ranking=memberRanking(rows,true);
+ $('rankBody').innerHTML=ranking.length?ranking.map(r=>'<tr><td data-label="會員"><strong>'+esc(r.memberId)+'</strong></td><td data-label="次數">'+r.count+'</td><td data-label="時數">'+r.hours.toFixed(1)+'</td><td data-label="已到場">'+r.checked_in+'</td><td data-label="未到">'+r.no_show+'</td><td data-label="取消">'+r.cancelled+'</td><td data-label="最近預約">'+esc(dateKey(r.latest))+'</td></tr>').join(''):'<tr><td colspan="7" class="loading">暫無符合條件嘅公眾會員資料。</td></tr>';
+}
+/* ===== 內部扣起 ===== */
+function renderInternalCalendar(){
+ const months=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+ $('internalCalTitle').textContent=internalYear+'年 '+months[internalMonth];const grid=$('internalCalGrid');grid.innerHTML='';
+ ['日','一','二','三','四','五','六'].forEach(d=>{const el=document.createElement('div');el.className='cal-header';el.textContent=d;grid.appendChild(el)});
+ const first=new Date(internalYear,internalMonth,1).getDay(),total=new Date(internalYear,internalMonth+1,0).getDate(),today=dateKey(new Date());
+ for(let i=0;i<first;i++)grid.appendChild(document.createElement('div'));
+ for(let d=1;d<=total;d++){const date=new Date(internalYear,internalMonth,d),key=dateKey(date),btn=document.createElement('button');btn.type='button';btn.className='cal-day';btn.textContent=d;if(key===today)btn.classList.add('today');
+  if(key>=today&&HOURS_BY_DAY[date.getDay()]){btn.classList.add('available');if(internalSelectedDate===key)btn.classList.add('selected');btn.addEventListener('click',()=>selectInternalDate(key))}else btn.disabled=true;
+  grid.appendChild(btn)}
+}
+function changeInternalMonth(dir){const next=internalYear*12+internalMonth+dir;internalYear=Math.floor(next/12);internalMonth=next%12;internalSelectedDate=null;internalSelectedStart=null;$('internalSlotSection').hidden=true;renderInternalCalendar()}
+function selectInternalDate(key){internalSelectedDate=key;internalSelectedStart=null;const[y,m,d]=key.split('-').map(Number),dow=new Date(y,m-1,d).getDay(),h=HOURS_BY_DAY[dow];
+ $('internalDateInfo').innerHTML='已選擇：<strong>'+esc(key)+'（星期'+'日一二三四五六'[dow]+'）</strong> 可用時段：<strong>'+h.start+':00 - '+h.end+':00</strong>';
+ $('internalSlotSection').hidden=false;$('internalSubmitBtn').hidden=true;renderInternalCalendar();renderInternalSlots()}
+function renderInternalSlots(){
+ if(!internalSelectedDate)return;const duration=Number($('internalDuration').value),[y,m,d]=internalSelectedDate.split('-').map(Number),hours=HOURS_BY_DAY[new Date(y,m-1,d).getDay()],box=$('internalSlots');box.innerHTML='';internalSelectedStart=null;$('internalSubmitBtn').hidden=true;
+ const active=allBookings.filter(b=>normStatus(b.status)!=='cancelled');
+ for(let h=hours.start;h<=hours.end-duration;h++){
+  const s=new Date(internalSelectedDate+'T'+pad(h)+':00:00+08:00'),e=new Date(s.getTime()+duration*3600000);
+  const taken=active.some(b=>s<endOf(b)&&e>startOf(b)),past=e<=new Date(),btn=document.createElement('button');
+  btn.type='button';btn.className='slot-btn';btn.disabled=taken||past;btn.innerHTML=h+':00 - '+(h+duration)+':00'+(taken?'<small>已預約</small>':past?'<small>已過去</small>':'');
+  if(!btn.disabled)btn.addEventListener('click',()=>{box.querySelectorAll('.selected').forEach(x=>x.classList.remove('selected'));btn.classList.add('selected');internalSelectedStart=h;const submit=$('internalSubmitBtn');submit.hidden=false;submit.textContent='確認扣起 '+internalSelectedDate+' '+h+':00-'+(h+duration)+':00'});
+  box.appendChild(btn);
+ }
+}
+async function submitInternal(){
+ if(!internalSelectedDate||internalSelectedStart===null)return showMsg('internalMsg','請先選擇日期及時段。','error');
+ const purpose=$('internalPurpose').value;if(!purpose){$('internalPurpose').focus();return showMsg('internalMsg','請選擇使用用途。','error')}
+ const duration=Number($('internalDuration').value),note=$('internalNote').value.trim()||'內部';
+ const startTime=new Date(internalSelectedDate+'T'+pad(internalSelectedStart)+':00:00+08:00').toISOString(),endTime=new Date(internalSelectedDate+'T'+pad(internalSelectedStart+duration)+':00:00+08:00').toISOString();
+ if(new Date(endTime)<=new Date()){renderInternalSlots();return showMsg('internalMsg','所選時段已經完結，請重新選擇。','error')}
+ const btn=$('internalSubmitBtn');btn.disabled=true;
+ try{const{res,json}=await api('/admin/action',{method:'POST',body:JSON.stringify({action:'create_internal',memberId:note,startTime,endTime,partySize:1,purpose})});
+  if(!res.ok||json.status!=='success')throw new Error(json.message||'提交失敗');
+  showMsg('internalMsg','時段已成功扣起！');$('internalNote').value='';$('internalPurpose').value='';internalSelectedStart=null;await loadBookings();
+ }catch(e){showMsg('internalMsg',e.message||'網絡錯誤，請稍後再試。','error');renderInternalSlots()}
+ finally{btn.disabled=false}
+}
+/* ===== 批次扣起 ===== */
+function buildBatchDays(){const labels={2:'星期二',3:'星期三',4:'星期四',5:'星期五',6:'星期六',0:'星期日'};$('batchDays').innerHTML=Object.entries(labels).map(([v,label])=>'<label><input type="checkbox" class="batch-day" value="'+v+'">'+label+'</label>').join('')}
+function setBatchDays(days){document.querySelectorAll('.batch-day').forEach(cb=>cb.checked=days.includes(Number(cb.value)))}
+function applyPreset(name){
+ if(name==='weekendFull'){setBatchDays([5,6,0]);$('batchFullDay').checked=true}
+ if(name==='weekday'){setBatchDays([2,3,4,5]);$('batchFullDay').checked=false;$('batchStartTime').value='14:00';$('batchEndTime').value='22:00'}
+ if(name==='weekend'){setBatchDays([6,0]);$('batchFullDay').checked=true}
+ if(name==='allFull'){setBatchDays([2,3,4,5,6,0]);$('batchFullDay').checked=true}
+ syncBatchTimes();
+}
+function syncBatchTimes(){const full=$('batchFullDay').checked;$('batchStartTime').disabled=full;$('batchEndTime').disabled=full}
+async function handleBatchBlock(){
+ const from=$('batchFrom').value,to=$('batchTo').value,note=$('batchNote').value.trim()||'內部扣起',purpose=$('batchPurpose').value,full=$('batchFullDay').checked;
+ const days=[...document.querySelectorAll('.batch-day:checked')].map(cb=>Number(cb.value));
+ if(!from||!to)return showMsg('batchMsg','請選擇開始及結束日期。','error');
+ if(to<from)return showMsg('batchMsg','結束日期不能早於開始日期。','error');
+ if(!days.length)return showMsg('batchMsg','請至少勾選一個重複星期。','error');
+ if(!full&&(!$('batchStartTime').value||!$('batchEndTime').value||$('batchEndTime').value<=$('batchStartTime').value))return showMsg('batchMsg','請檢查每日開始及結束時間。','error');
+ const slots=[];let skippedPast=0;
+ for(let d=new Date(from+'T00:00:00');dateKey(d)<=to;d.setDate(d.getDate()+1)){
+  const dow=d.getDay();if(!days.includes(dow))continue;const key=dateKey(d);
+  const startText=full?pad(HOURS_BY_DAY[dow].start)+':00':$('batchStartTime').value,endText=full?pad(HOURS_BY_DAY[dow].end)+':00':$('batchEndTime').value;
+  const startTime=new Date(key+'T'+startText+':00+08:00').toISOString(),endTime=new Date(key+'T'+endText+':00+08:00').toISOString();
+  if(new Date(endTime)<=new Date()){skippedPast++;continue}
+  slots.push({startTime,endTime,memberId:note,purpose,partySize:1});
+ }
+ if(!slots.length)return showMsg('batchMsg','指定範圍內沒有可扣起嘅未來時段。','error');
+ if(!confirm('即將批次扣起共 '+slots.length+' 個時段'+(skippedPast?'（已略過 '+skippedPast+' 個過去時段）':'')+'，是否確認執行？'))return;
+ const btn=$('batchBtn');btn.disabled=true;btn.textContent='處理中...';
+ try{const{res,json}=await api('/admin/action',{method:'POST',body:JSON.stringify({action:'batch_block',slots})});
+  if(!res.ok||json.status!=='success')throw new Error(json.message||'批次扣起失敗');
+  let text='成功扣起 '+(json.createdCount??slots.length)+' 個時段！';
+  if(json.conflictCount)text+=' 其中 '+json.conflictCount+' 個因重疊被略過。';
+  if(Array.isArray(json.conflictSlots)&&json.conflictSlots.length)text+=' 衝突：'+json.conflictSlots.slice(0,5).map(x=>typeof x==='string'?x:(x.startTime||JSON.stringify(x))).join('、')+(json.conflictSlots.length>5?'…':'');
+  showMsg('batchMsg',text,'success',true);await loadBookings();
+ }catch(e){showMsg('batchMsg',e.message||'網絡錯誤，請稍後再試。','error',true)}
+ finally{btn.disabled=false;btn.textContent='執行批次扣起'}
+}
+/* ===== 匯出 ===== */
+function exportExcel(){
+ const from=$('exportFrom').value,to=$('exportTo').value;
+ if(!from||!to)return showMsg('adminMsg','請選擇匯出開始及結束日期。','error');
+ if(to<from)return showMsg('adminMsg','結束日期不能早於開始日期。','error');
+ const rows=allBookings.filter(b=>{const k=dateKey(startOf(b));return k>=from&&k<=to}).sort((a,b)=>startOf(a)-startOf(b));
+ if(!rows.length)return showMsg('adminMsg','所選日期範圍內沒有預約記錄。','error');
+ if(typeof XLSX==='undefined')return showMsg('adminMsg','Excel 元件未能載入，請檢查網絡後重試。','error');
+ const data=rows.map(b=>({'預約編號':b.bookingCode||'','狀態':statusText(normStatus(b.status)),'預約日期':startOf(b).toLocaleDateString('zh-HK'),'開始時間':startOf(b).toLocaleTimeString('zh-HK',{hour:'2-digit',minute:'2-digit',hour12:false}),'結束時間':endOf(b).toLocaleTimeString('zh-HK',{hour:'2-digit',minute:'2-digit',hour12:false}),'會員號碼／備註':b.memberId||'','人數':(b.partySize===''||b.partySize==null)?'':Number(b.partySize),'用途':purposeText(b.purpose),'來源':normSource(b.source)==='public'?'公眾':normSource(b.source)==='internal'?'內部':'其他','建立時間':b.timestamp?new Date(b.timestamp).toLocaleString('zh-HK'):''}));
+ const s=computeStats(rows),ranking=memberRanking(rows,true);
+ const statsRows=[['Party Room 統計',''],['匯出範圍',from+' 至 '+to],['口徑','舊資料狀態空白當已確認；總時數只計未取消；排行榜只計公眾會員；人數空白不計入平均'],[],['項目','數值'],['總預約次數（含取消）',s.total],['有效預約（未取消）',s.effective],['總時數（未取消）',Number(s.hours.toFixed(1))],['獨立會員數（公眾）',s.members],['已到場',s.checked],['未到',s.noShow],['取消',s.cancelled],['未到率',s.noShowRate==null?'—':Number(s.noShowRate.toFixed(1))+'%'],['有紀錄人次',s.partyTotal],['平均人數',s.partyAvg==null?'—':Number(s.partyAvg.toFixed(1))],['人數樣本筆數',s.partySample],[],['來源分佈（未取消）','次數'],...countBy(s.effectiveRows,b=>normSource(b.source)==='public'?'公眾':normSource(b.source)==='internal'?'內部':'其他'),[],['用途分佈（未取消）','次數'],...countBy(s.effectiveRows,b=>purposeText(b.purpose)),[],['會員排行榜（只計公眾）'],['會員號碼','預約次數','總時數（未取消）','已到場','未到','取消','最近預約日期'],...ranking.map(r=>[r.memberId,r.count,Number(r.hours.toFixed(1)),r.checked_in,r.no_show,r.cancelled,dateKey(r.latest)])];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),'預約記錄');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(statsRows),'統計');
+ XLSX.writeFile(wb,'PartyRoom_預約紀錄_'+from+'_至_'+to+'.xlsx');
+}
+/* ===== 事件 ===== */
+$('loginBtn').addEventListener('click',doLogin);$('adminPassword').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});$('logoutBtn').addEventListener('click',doLogout);
+document.querySelectorAll('[data-quick]').forEach(btn=>btn.addEventListener('click',()=>setQuickFilter(btn.dataset.quick)));
+['searchText','filterFrom','filterTo','filterSource','filterStatus'].forEach(id=>$(id).addEventListener('input',renderTable));
+$('clearFilterBtn').addEventListener('click',()=>{$('searchText').value='';$('filterFrom').value='';$('filterTo').value='';$('filterSource').value='';$('filterStatus').value='';renderTable()});
+$('refreshBtn').addEventListener('click',loadBookings);
+['statsRange','statsFrom','statsTo','rankSearch'].forEach(id=>$(id).addEventListener('input',renderStats));
+document.querySelectorAll('[data-rank-sort]').forEach(btn=>btn.addEventListener('click',()=>{const key=btn.dataset.rankSort;if(rankSort.key===key)rankSort.dir*=-1;else rankSort={key,dir:-1};renderStats()}));
+$('internalPrev').addEventListener('click',()=>changeInternalMonth(-1));$('internalNext').addEventListener('click',()=>changeInternalMonth(1));
+$('internalDuration').addEventListener('change',renderInternalSlots);$('internalSubmitBtn').addEventListener('click',submitInternal);
+document.querySelectorAll('[data-preset]').forEach(btn=>btn.addEventListener('click',()=>applyPreset(btn.dataset.preset)));
+$('batchFullDay').addEventListener('change',syncBatchTimes);$('batchBtn').addEventListener('click',handleBatchBlock);$('exportBtn').addEventListener('click',exportExcel);
+buildBatchDays();syncBatchTimes();
+const now=new Date();$('exportFrom').value=dateKey(new Date(now.getFullYear(),now.getMonth(),1));$('exportTo').value=dateKey(new Date(now.getFullYear(),now.getMonth()+1,0));
+authToken=readToken();if(authToken)enterAdmin();else showLogin();
 </script>
 </body>
 </html>
