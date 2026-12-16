@@ -85,7 +85,7 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
    <div class="row">
     <div><label for="internalDuration">使用時數</label><select id="internalDuration"><option value="1">1 小時</option><option value="2" selected>2 小時</option></select></div>
     <div><label for="internalPurpose">使用用途 *</label><select id="internalPurpose"><option value="">請選擇用途</option><option value="party_room">Party Room</option><option value="band">Band</option><option value="activity">活動</option></select></div>
-    <div><label for="internalNote">備註（顯示為會員號碼欄）</label><input type="text" id="internalNote" placeholder="例：不無聊的星期天-Danny / 紅日暫停開放..."></div>
+    <div><label for="internalReason">活動／原因 *</label><select id="internalReason"><option value="">請選擇</option><option>活動</option><option>會議</option><option>維修／保養</option><option>公眾假期／暫停開放</option><option>其他</option></select></div><div><label for="internalStaff">同事名 *</label><input type="text" id="internalStaff" placeholder="例：Danny"></div><div><label for="internalNote">活動名稱／補充（可選）</label><input type="text" id="internalNote" placeholder="例：不無聊的星期天"></div>
    </div>
    <div class="slot-grid" id="internalSlots"></div>
    <button class="btn btn-accent" id="internalSubmitBtn" type="button" hidden style="margin-top:14px">確認扣起此時段</button>
@@ -123,8 +123,12 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
    <div><label for="batchEndTime">每日結束時間</label><input type="time" id="batchEndTime" value="18:00"></div>
    <div><label for="batchPurpose">使用用途</label><select id="batchPurpose"><option value="activity" selected>活動</option><option value="party_room">Party Room</option><option value="band">Band</option></select></div>
   </div>
-  <label for="batchNote">扣起原因／備註</label>
-  <input type="text" id="batchNote" value="內部保養" placeholder="例：維護、中心例行保養">
+  <div class="row">
+   <div><label for="batchReason">活動／原因 *</label><select id="batchReason"><option value="">請選擇</option><option>活動</option><option>會議</option><option>維修／保養</option><option>公眾假期／暫停開放</option><option>其他</option></select></div>
+   <div><label for="batchStaff">同事名 *</label><input type="text" id="batchStaff" placeholder="例：Danny"></div>
+   <div><label for="batchNote">活動名稱／補充（可選）</label><input type="text" id="batchNote" placeholder="例：不無聊的星期天"></div>
+  </div>
+  <p class="hint">系統會統一儲存為「活動／原因-同事名」，有補充時為「活動／原因：補充-同事名」，方便統計。</p>
   <button class="btn btn-primary" id="batchBtn" type="button">執行批次扣起</button>
  </section>
 
@@ -175,6 +179,8 @@ function normSource(v){const s=String(v??'').trim().toLowerCase();if(s==='public
 function normStatus(v){const s=String(v??'').trim().toLowerCase();return s||'confirmed'}
 function purposeText(v){const p=String(v??'').trim();if(p==='party_room'||p.toLowerCase()==='party room')return'Party Room';if(p.toLowerCase()==='band')return'Band';if(p==='activity'||p==='活動')return'活動';return p||'未填寫'}
 function statusText(s){return{confirmed:'已確認',checked_in:'已到場',no_show:'未到',cancelled:'已取消'}[s]||s}
+function combinedNote(reasonId,staffId,detailId,msgId){const reason=$(reasonId).value,staff=$(staffId).value.trim(),detail=$(detailId).value.trim();if(!reason){$(reasonId).focus();showMsg(msgId,'請選擇活動／原因。','error');return ''}if(!staff){$(staffId).focus();showMsg(msgId,'請填同事名，方便統計同跟進。','error');return ''}localStorage.setItem('partyRoomStaffName',staff);return reason+(detail?'：'+detail:'')+'-'+staff}
+function restoreStaffName(){const staff=localStorage.getItem('partyRoomStaffName')||'';if(staff){$('internalStaff').value=staff;$('batchStaff').value=staff}}
 function showMsg(id,text,type='success',sticky=false){const el=$(id);el.textContent=text;el.className='msg '+type;if(!sticky)setTimeout(()=>{if(el.textContent===text)el.className='msg'},4500)}
 function saveToken(token,expiresAt,remember){authToken=token;const store=remember?localStorage:sessionStorage,other=remember?sessionStorage:localStorage;store.setItem(TOKEN_KEY,token);store.setItem(EXP_KEY,expiresAt||'');other.removeItem(TOKEN_KEY);other.removeItem(EXP_KEY)}
 function readToken(){for(const store of[localStorage,sessionStorage]){const token=store.getItem(TOKEN_KEY),exp=store.getItem(EXP_KEY);if(token&&(!exp||new Date(exp).getTime()>Date.now()))return token;if(token){store.removeItem(TOKEN_KEY);store.removeItem(EXP_KEY)}}return''}
@@ -192,7 +198,7 @@ async function doLogin(){
  finally{btn.disabled=false;btn.textContent='登入'}
 }
 function doLogout(){clearToken();allBookings=[];$('adminPassword').value='';showLogin()}
-function enterAdmin(){showMain();const now=new Date();internalYear=now.getFullYear();internalMonth=now.getMonth();setQuickFilter('upcoming',false);renderInternalCalendar();loadBookings()}
+function enterAdmin(){showMain();restoreStaffName();const now=new Date();internalYear=now.getFullYear();internalMonth=now.getMonth();setQuickFilter('upcoming',false);renderInternalCalendar();loadBookings()}
 async function loadBookings(){
  $('bookingBody').innerHTML='<tr><td colspan="9" class="loading">載入中...</td></tr>';
  try{const{res,json}=await api('/admin/bookings');if(!res.ok||json.status!=='success'||!Array.isArray(json.data))throw new Error(json.message||'載入失敗');
@@ -328,13 +334,13 @@ function renderInternalSlots(){
 async function submitInternal(){
  if(!internalSelectedDate||internalSelectedStart===null)return showMsg('internalMsg','請先選擇日期及時段。','error');
  const purpose=$('internalPurpose').value;if(!purpose){$('internalPurpose').focus();return showMsg('internalMsg','請選擇使用用途。','error')}
- const duration=Number($('internalDuration').value),note=$('internalNote').value.trim()||'內部';
+ const duration=Number($('internalDuration').value),note=combinedNote('internalReason','internalStaff','internalNote','internalMsg');if(!note)return;
  const startTime=new Date(internalSelectedDate+'T'+pad(internalSelectedStart)+':00:00+08:00').toISOString(),endTime=new Date(internalSelectedDate+'T'+pad(internalSelectedStart+duration)+':00:00+08:00').toISOString();
  if(new Date(endTime)<=new Date()){renderInternalSlots();return showMsg('internalMsg','所選時段已經完結，請重新選擇。','error')}
  const btn=$('internalSubmitBtn');btn.disabled=true;
  try{const{res,json}=await api('/admin/action',{method:'POST',body:JSON.stringify({action:'create_internal',memberId:note,startTime,endTime,partySize:1,purpose})});
   if(!res.ok||json.status!=='success')throw new Error(json.message||'提交失敗');
-  showMsg('internalMsg','時段已成功扣起！');$('internalNote').value='';$('internalPurpose').value='';internalSelectedStart=null;await loadBookings();
+  showMsg('internalMsg','時段已成功扣起！');$('internalNote').value='';$('internalReason').value='';$('internalPurpose').value='';internalSelectedStart=null;await loadBookings();
  }catch(e){showMsg('internalMsg',e.message||'網絡錯誤，請稍後再試。','error');renderInternalSlots()}
  finally{btn.disabled=false}
 }
@@ -357,7 +363,7 @@ function applyWeekdayPreset(day){
 }
 function syncBatchTimes(){const full=$('batchFullDay').checked;$('batchStartTime').disabled=full;$('batchEndTime').disabled=full}
 async function handleBatchBlock(){
- const from=$('batchFrom').value,to=$('batchTo').value,note=$('batchNote').value.trim()||'內部扣起',purpose=$('batchPurpose').value,full=$('batchFullDay').checked;
+ const from=$('batchFrom').value,to=$('batchTo').value,note=combinedNote('batchReason','batchStaff','batchNote','batchMsg'),purpose=$('batchPurpose').value,full=$('batchFullDay').checked;if(!note)return;
  const days=[...document.querySelectorAll('.batch-day:checked')].map(cb=>Number(cb.value));
  if(!from||!to)return showMsg('batchMsg','請選擇開始及結束日期。','error');
  if(to<from)return showMsg('batchMsg','結束日期不能早於開始日期。','error');
