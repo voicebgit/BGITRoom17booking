@@ -21,7 +21,7 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
 .checkline{display:flex;gap:9px;align-items:center;font-weight:650;margin-bottom:15px}.checkline input{width:19px;height:19px;min-height:19px;margin:0;accent-color:var(--brand)}
 .btn{border:0;border-radius:11px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:800;background:#e8f0f2;color:var(--ink)}
 .btn-primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}.btn-accent{background:var(--accent);color:#fff}.btn-green{background:var(--ok);color:#fff}.btn-danger{background:var(--danger-soft);color:#a52b2b;border:1px solid #f0b9b9}.btn-sm{min-height:36px;padding:6px 10px;font-size:.82rem;border-radius:9px}.btn:disabled{opacity:.55;cursor:not-allowed}
-.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.quick{margin:2px 0 14px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.quick{margin:2px 0 14px}.list-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 14px}.list-tabs .btn.active{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
 .msg{display:none;border-radius:12px;padding:11px 14px;margin-bottom:14px;font-weight:650}.msg.success{display:block;background:#e3f6ee;color:#0d6749}.msg.error{display:block;background:var(--danger-soft);color:#8f2525}.msg.info{display:block;background:#fff7e8;color:#7a5410}
 .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:13px}table{width:100%;border-collapse:collapse;min-width:980px;font-size:.92rem}th{background:#f0f7f5;color:var(--muted);text-align:left;padding:12px 10px;white-space:nowrap}td{padding:12px 10px;border-top:1px solid #e7efec;vertical-align:middle;white-space:nowrap}td.member-cell{white-space:normal;overflow-wrap:anywhere;min-width:120px;max-width:230px}.datetime{font-weight:750}.datetime small{display:block;color:var(--muted);font-weight:650}tr.cancelled td{opacity:.72}tr.cancelled .row-actions{opacity:1}
 .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.76rem;font-weight:850;white-space:nowrap}.b-public{background:#e3f6ee;color:var(--ok)}.b-internal{background:#ffe9e3;color:#b44a2e}.b-confirmed{background:#e6f0ff;color:#245ca8}.b-checkedin{background:#e3f6ee;color:var(--ok)}.b-noshow{background:#fff1d6;color:var(--warn)}.b-cancelled{background:#eceff1;color:#687782}.b-time{background:var(--soft);color:var(--brand)}
@@ -85,12 +85,11 @@ td:nth-child(7){grid-column:1/-1;grid-row:5;margin-top:7px}
  <section class="card" id="secList" aria-labelledby="listTitle">
   <h2 id="listTitle">預約記錄 <span id="bookingCount" class="tag-count"></span></h2>
   <div id="adminMsg" class="msg" role="alert"></div>
-  <div class="actions quick">
-   <button class="btn btn-sm" type="button" data-quick="today">今日</button>
-   <button class="btn btn-sm" type="button" data-quick="week">未來 7 日</button>
-   <button class="btn btn-sm" type="button" data-quick="upcoming">全部未完結</button>
-   <button class="btn btn-sm" type="button" data-quick="cancelled">查看已取消</button>
-   <button class="btn btn-sm" type="button" data-quick="closure">查看暫停開放</button>
+  <div class="list-tabs" role="tablist" aria-label="預約分類">
+   <button class="btn btn-sm active" type="button" data-list-mode="future">未來預約</button>
+   <button class="btn btn-sm" type="button" data-list-mode="past7">過去 7 日</button>
+   <button class="btn btn-sm" type="button" data-list-mode="noshow">未到場</button>
+   <button class="btn btn-sm" type="button" data-list-mode="cancelled">已取消</button>
    <button class="btn btn-sm" type="button" id="refreshBtn">重新整理</button>
   </div>
   <div class="row">
@@ -98,7 +97,6 @@ td:nth-child(7){grid-column:1/-1;grid-row:5;margin-top:7px}
    <div><label for="filterFrom">開始日期</label><input type="date" id="filterFrom"></div>
    <div><label for="filterTo">結束日期</label><input type="date" id="filterTo"></div>
    <div><label for="filterSource">來源</label><select id="filterSource"><option value="">全部</option><option value="public">公眾</option><option value="internal">內部</option><option value="closure">暫停開放</option></select></div>
-   <div><label for="filterStatus">狀態</label><select id="filterStatus"><option value="active" selected>未取消（預設隱藏已取消）</option><option value="">全部（含已取消）</option><option value="confirmed">已預約／使用中</option><option value="checked_in">已使用</option><option value="no_show">未到場</option><option value="cancelled">已取消</option></select></div>
   </div>
   <div class="actions" style="margin-bottom:14px"><button class="btn" type="button" id="clearFilterBtn">清除篩選</button></div>
   <div class="table-wrap"><table><thead><tr><th>編號</th><th>狀態</th><th>日期時間</th><th>會員／備註</th><th>人數・用途</th><th>來源</th><th>操作</th></tr></thead><tbody id="bookingBody"><tr><td colspan="7" class="loading">載入中...</td></tr></tbody></table></div>
@@ -203,7 +201,7 @@ td:nth-child(7){grid-column:1/-1;grid-row:5;margin-top:7px}
 const WORKER_URL='https://room17booking.voicebgit.workers.dev/';
 const HOURS_BY_DAY={2:{start:14,end:22},3:{start:14,end:22},4:{start:14,end:22},5:{start:14,end:22},6:{start:11,end:22},0:{start:11,end:18}};
 const TOKEN_KEY='partyRoomAdminToken',EXP_KEY='partyRoomAdminExpiresAt';
-let allBookings=[],authToken='',internalYear,internalMonth,internalSelectedDate=null,internalSelectedStart=null,rankSort={key:'count',dir:-1},closureMode='';
+let allBookings=[],authToken='',internalYear,internalMonth,internalSelectedDate=null,internalSelectedStart=null,rankSort={key:'count',dir:-1},closureMode='',listMode='future';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const apiUrl=path=>new URL(path,WORKER_URL).toString();
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
@@ -236,34 +234,39 @@ async function doLogin(){
  finally{btn.disabled=false;btn.textContent='登入'}
 }
 function doLogout(){clearToken();allBookings=[];$('adminPassword').value='';showLogin()}
-function enterAdmin(){showMain();restoreStaffName();const now=new Date();internalYear=now.getFullYear();internalMonth=now.getMonth();setQuickFilter('upcoming',false);renderInternalCalendar();loadBookings()}
+function enterAdmin(){showMain();restoreStaffName();const now=new Date();internalYear=now.getFullYear();internalMonth=now.getMonth();setListMode('future',false);renderInternalCalendar();loadBookings()}
 async function loadBookings(){
  $('bookingBody').innerHTML='<tr><td colspan="7" class="loading">載入中...</td></tr>';
  try{const{res,json}=await api('/admin/bookings');if(!res.ok||json.status!=='success'||!Array.isArray(json.data))throw new Error(json.message||'載入失敗');
   allBookings=json.data;$('bookingCount').textContent='共 '+allBookings.length+' 筆';renderTable();renderStats();if(internalSelectedDate)renderInternalSlots();
  }catch(e){if(authToken)$('bookingBody').innerHTML='<tr><td colspan="7" class="loading">載入失敗，請重新整理。</td></tr>';console.error(e)}
 }
-function setQuickFilter(kind,render=true){
- const today=new Date(),key=dateKey(today);
- if(kind==='cancelled'){$('filterFrom').value='';$('filterTo').value='';$('filterSource').value='';$('filterStatus').value='cancelled'}
- else if(kind==='closure'){$('filterFrom').value='';$('filterTo').value='';$('filterSource').value='closure';$('filterStatus').value='active'}
- else{$('filterSource').value='';$('filterStatus').value='active';
-  if(kind==='today'){$('filterFrom').value=key;$('filterTo').value=key}
-  if(kind==='week'){const end=new Date(today);end.setDate(end.getDate()+6);$('filterFrom').value=key;$('filterTo').value=dateKey(end)}
-  if(kind==='upcoming'){$('filterFrom').value=key;$('filterTo').value=''}}
+function setListMode(mode,render=true){
+ listMode=mode;const today=new Date(),key=dateKey(today);
+ document.querySelectorAll('[data-list-mode]').forEach(b=>b.classList.toggle('active',b.dataset.listMode===mode));
+ $('filterSource').value='';
+ if(mode==='future'){$('filterFrom').value=key;$('filterTo').value=''}
+ else if(mode==='past7'){const d=new Date(today);d.setDate(d.getDate()-7);$('filterFrom').value=dateKey(d);$('filterTo').value=key}
+ else{$('filterFrom').value='';$('filterTo').value=''}
  if(render)renderTable();
 }
 function filteredBookings(){
- const q=$('searchText').value.trim().toLowerCase(),from=$('filterFrom').value,to=$('filterTo').value,source=$('filterSource').value,status=$('filterStatus').value;
+ const q=$('searchText').value.trim().toLowerCase(),from=$('filterFrom').value,to=$('filterTo').value,source=$('filterSource').value;
  return allBookings.filter(b=>{
   const key=dateKey(startOf(b));
   if(from&&key<from)return false;if(to&&key>to)return false;
   if(source==='closure'){if(!isClosure(b))return false}else if(isClosure(b))return false;
   if(source&&source!=='closure'&&normSource(b.source)!==source)return false;
-  if(status==='active'&&normStatus(b.status)==='cancelled')return false;if(status==='checked_in'&&!(normStatus(b.status)==='checked_in'||isDefaultArrived(b)))return false;if(status&&status!=='active'&&status!=='checked_in'&&normStatus(b.status)!==status)return false;
+  const st=normStatus(b.status);
+  if(source!=='closure'){
+   if(listMode==='future'&&(st==='cancelled'||endOf(b)<=new Date()))return false;
+   if(listMode==='past7'&&st==='cancelled')return false;
+   if(listMode==='noshow'&&st!=='no_show')return false;
+   if(listMode==='cancelled'&&st!=='cancelled')return false;
+  }
   if(q&&![b.bookingCode,b.memberId,b.purpose].some(v=>String(v??'').toLowerCase().includes(q)))return false;
   return true;
- }).sort((a,b)=>startOf(a)-startOf(b));
+ }).sort((a,b)=>listMode==='future'?startOf(a)-startOf(b):startOf(b)-startOf(a));
 }
 function renderTable(){
  const rows=filteredBookings(),now=new Date(),tbody=$('bookingBody');
@@ -295,7 +298,7 @@ async function updateStatus(bookingCode,startTime,status,btn){
  try{const{res,json}=await api('/admin/action',{method:'POST',body:JSON.stringify({action:'update_status',bookingCode,startTime,status})});
   if(!res.ok||json.status!=='success')throw new Error(json.message||'更新失敗');
   const row=allBookings.find(b=>(bookingCode&&b.bookingCode===bookingCode)||b.startTime===startTime);if(row)row.status=status;
-  renderTable();renderStats();if(internalSelectedDate)renderInternalSlots();showMsg('adminMsg',status==='cancelled'?'預約已取消，紀錄已自動隱藏；要睇返可喺狀態揀「已取消」。':'狀態已更新為「'+statusText(status)+'」。');
+  renderTable();renderStats();if(internalSelectedDate)renderInternalSlots();showMsg('adminMsg',status==='cancelled'?'預約已取消；要睇返或徹底刪除，撳上面「已取消」分頁。':'狀態已更新為「'+statusText(status)+'」。');
  }catch(e){showMsg('adminMsg',e.message||'更新失敗，請重試。','error');btn.disabled=false}
 }
 async function deletePermanent(bookingCode,startTime,btn){
@@ -474,9 +477,9 @@ function exportExcel(){
 }
 /* ===== 事件 ===== */
 $('loginBtn').addEventListener('click',doLogin);$('adminPassword').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});$('logoutBtn').addEventListener('click',doLogout);
-document.querySelectorAll('[data-quick]').forEach(btn=>btn.addEventListener('click',()=>setQuickFilter(btn.dataset.quick)));
-['searchText','filterFrom','filterTo','filterSource','filterStatus'].forEach(id=>$(id).addEventListener('input',renderTable));
-$('clearFilterBtn').addEventListener('click',()=>{$('searchText').value='';$('filterFrom').value='';$('filterTo').value='';$('filterSource').value='';$('filterStatus').value='active';renderTable()});
+document.querySelectorAll('[data-list-mode]').forEach(btn=>btn.addEventListener('click',()=>setListMode(btn.dataset.listMode)));
+['searchText','filterFrom','filterTo','filterSource'].forEach(id=>$(id).addEventListener('input',renderTable));
+$('clearFilterBtn').addEventListener('click',()=>{$('searchText').value='';setListMode('future')});
 $('refreshBtn').addEventListener('click',loadBookings);
 ['statsRange','statsFrom','statsTo','rankSearch'].forEach(id=>$(id).addEventListener('input',renderStats));
 document.querySelectorAll('[data-rank-sort]').forEach(btn=>btn.addEventListener('click',()=>{const key=btn.dataset.rankSort;if(rankSort.key===key)rankSort.dir*=-1;else rankSort={key,dir:-1};renderStats()}));
