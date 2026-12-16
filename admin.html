@@ -96,7 +96,6 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
   <h2 id="batchTitle">批次扣起房間（星期二至日）</h2>
   <div id="batchMsg" class="msg" role="alert"></div>
   <div class="preset-row" aria-label="逢星期快速選擇">
-   <button class="btn btn-sm" type="button" data-weekday-preset="1">逢星期一</button>
    <button class="btn btn-sm" type="button" data-weekday-preset="2">逢星期二</button>
    <button class="btn btn-sm" type="button" data-weekday-preset="3">逢星期三</button>
    <button class="btn btn-sm" type="button" data-weekday-preset="4">逢星期四</button>
@@ -344,7 +343,6 @@ function buildBatchDays(){const labels={2:'星期二',3:'星期三',4:'星期四
 function setBatchDays(days){document.querySelectorAll('.batch-day').forEach(cb=>cb.checked=days.includes(Number(cb.value)))}
 function applyWeekdayPreset(day){
  const labels={0:'星期日',1:'星期一',2:'星期二',3:'星期三',4:'星期四',5:'星期五',6:'星期六'};
- if(day===1){alert('星期一本身唔開放預約，唔需要批次扣起。');showMsg('batchMsg','星期一本身唔開放，唔需要扣起。','error');return}
  setBatchDays([day]);$('batchFullDay').checked=false;
  $('batchStartTime').value=pad(HOURS_BY_DAY[day].start)+':00';$('batchEndTime').value=pad(HOURS_BY_DAY[day].end)+':00';
  syncBatchTimes();showMsg('batchMsg','已選逢'+labels[day]+'，請揀日期範圍，再按需要改每日時間。');$('batchFrom').focus();
