@@ -90,13 +90,14 @@ td:nth-child(7){grid-column:1/-1;grid-row:5;margin-top:7px}
    <button class="btn btn-sm" type="button" data-quick="week">未來 7 日</button>
    <button class="btn btn-sm" type="button" data-quick="upcoming">全部未完結</button>
    <button class="btn btn-sm" type="button" data-quick="cancelled">查看已取消</button>
+   <button class="btn btn-sm" type="button" data-quick="closure">查看暫停開放</button>
    <button class="btn btn-sm" type="button" id="refreshBtn">重新整理</button>
   </div>
   <div class="row">
    <div><label for="searchText">搜尋編號／會員／備註</label><input type="search" id="searchText" placeholder="例：預約編號或會員號碼"></div>
    <div><label for="filterFrom">開始日期</label><input type="date" id="filterFrom"></div>
    <div><label for="filterTo">結束日期</label><input type="date" id="filterTo"></div>
-   <div><label for="filterSource">來源</label><select id="filterSource"><option value="">全部</option><option value="public">公眾</option><option value="internal">內部</option></select></div>
+   <div><label for="filterSource">來源</label><select id="filterSource"><option value="">全部</option><option value="public">公眾</option><option value="internal">內部</option><option value="closure">暫停開放</option></select></div>
    <div><label for="filterStatus">狀態</label><select id="filterStatus"><option value="active" selected>未取消（預設隱藏已取消）</option><option value="">全部（含已取消）</option><option value="confirmed">已預約／使用中</option><option value="checked_in">已使用</option><option value="no_show">未到場</option><option value="cancelled">已取消</option></select></div>
   </div>
   <div class="actions" style="margin-bottom:14px"><button class="btn" type="button" id="clearFilterBtn">清除篩選</button></div>
@@ -202,6 +203,7 @@ const hoursOf=b=>Math.max(0,(endOf(b)-startOf(b))/3600000);
 function normSource(v){const s=String(v??'').trim().toLowerCase();if(s==='public'||s==='公眾')return'public';if(s==='internal'||s==='內部')return'internal';return'other'}
 function normStatus(v){const s=String(v??'').trim().toLowerCase();return s||'confirmed'}
 function purposeText(v){const p=String(v??'').trim();if(p==='party_room'||p.toLowerCase()==='party room')return'Party Room';if(p.toLowerCase()==='band')return'Band';if(p==='activity'||p==='活動')return'活動';return p||'未填寫'}
+function isClosure(b){const n=String(b.memberId??'');return n.startsWith('紅日暫停開放')||n.startsWith('維護停開')}
 function isDefaultArrived(b){return normStatus(b.status)==='confirmed'&&endOf(b)<=new Date()}
 function statusText(s,b){const now=new Date();if(s==='confirmed'&&b)return endOf(b)<=now?'已使用':startOf(b)<=now?'使用中':'已預約';if(s==='checked_in'&&b&&endOf(b)<=now)return'已使用';return{confirmed:'已預約',checked_in:'已到場',no_show:'未到場',cancelled:'已取消'}[s]||s}
 function combinedNote(reasonId,staffId,detailId,msgId){const reason=$(reasonId).value,staff=$(staffId).value.trim(),detail=$(detailId).value.trim();if(!reason){$(reasonId).focus();showMsg(msgId,'請選擇活動／原因。','error');return ''}if(!staff){$(staffId).focus();showMsg(msgId,'請填同事名，方便統計同跟進。','error');return ''}localStorage.setItem('partyRoomStaffName',staff);return reason+(detail?'：'+detail:'')+'-'+staff}
@@ -233,8 +235,9 @@ async function loadBookings(){
 }
 function setQuickFilter(kind,render=true){
  const today=new Date(),key=dateKey(today);
- if(kind==='cancelled'){$('filterFrom').value='';$('filterTo').value='';$('filterStatus').value='cancelled'}
- else{$('filterStatus').value='active';
+ if(kind==='cancelled'){$('filterFrom').value='';$('filterTo').value='';$('filterSource').value='';$('filterStatus').value='cancelled'}
+ else if(kind==='closure'){$('filterFrom').value='';$('filterTo').value='';$('filterSource').value='closure';$('filterStatus').value='active'}
+ else{$('filterSource').value='';$('filterStatus').value='active';
   if(kind==='today'){$('filterFrom').value=key;$('filterTo').value=key}
   if(kind==='week'){const end=new Date(today);end.setDate(end.getDate()+6);$('filterFrom').value=key;$('filterTo').value=dateKey(end)}
   if(kind==='upcoming'){$('filterFrom').value=key;$('filterTo').value=''}}
@@ -245,7 +248,8 @@ function filteredBookings(){
  return allBookings.filter(b=>{
   const key=dateKey(startOf(b));
   if(from&&key<from)return false;if(to&&key>to)return false;
-  if(source&&normSource(b.source)!==source)return false;
+  if(source==='closure'){if(!isClosure(b))return false}else if(isClosure(b))return false;
+  if(source&&source!=='closure'&&normSource(b.source)!==source)return false;
   if(status==='active'&&normStatus(b.status)==='cancelled')return false;if(status==='checked_in'&&!(normStatus(b.status)==='checked_in'||isDefaultArrived(b)))return false;if(status&&status!=='active'&&status!=='checked_in'&&normStatus(b.status)!==status)return false;
   if(q&&![b.bookingCode,b.memberId,b.purpose].some(v=>String(v??'').toLowerCase().includes(q)))return false;
   return true;
@@ -253,7 +257,7 @@ function filteredBookings(){
 }
 function renderTable(){
  const rows=filteredBookings(),now=new Date(),tbody=$('bookingBody');
- $('bookingCount').textContent='顯示 '+rows.length+' / 共 '+allBookings.length+' 筆';
+ const hiddenClosure=$('filterSource').value==='closure'?0:allBookings.filter(b=>isClosure(b)&&normStatus(b.status)!=='cancelled').length;$('bookingCount').textContent='顯示 '+rows.length+' 筆'+(hiddenClosure?'（已隱藏 '+hiddenClosure+' 筆暫停開放）':'');
  if(!rows.length){tbody.innerHTML='<tr><td colspan="7" class="loading">所選條件下沒有預約記錄。</td></tr>';return}
  tbody.innerHTML=rows.map(b=>{
   const s=startOf(b),e=endOf(b),status=normStatus(b.status),source=normSource(b.source);
@@ -261,7 +265,8 @@ function renderTable(){
   const timeStr=s.toLocaleTimeString('zh-HK',{hour:'2-digit',minute:'2-digit',hour12:false})+' - '+e.toLocaleTimeString('zh-HK',{hour:'2-digit',minute:'2-digit',hour12:false});
   const party=(b.partySize===''||b.partySize==null)?'—':esc(b.partySize);
   let actions='';
-  if(status==='cancelled')actions='<button class="btn btn-sm" data-action="confirmed">恢復</button><button class="btn btn-sm btn-danger" data-delete-permanent="1">徹底刪除</button>';
+  if(isClosure(b)&&status!=='cancelled')actions='<button class="btn btn-sm btn-danger" data-action="cancelled">取消暫停</button>';
+  else if(status==='cancelled')actions='<button class="btn btn-sm" data-action="confirmed">恢復</button><button class="btn btn-sm btn-danger" data-delete-permanent="1">徹底刪除</button>';
   else if(status==='confirmed')actions='<button class="btn btn-sm" data-action="no_show">標記未到場</button><button class="btn btn-sm btn-danger" data-action="cancelled">取消</button>';else if(status==='no_show')actions='<button class="btn btn-sm" data-action="confirmed">撤銷未到場</button><button class="btn btn-sm btn-danger" data-action="cancelled">取消</button>';else actions='<button class="btn btn-sm" data-action="confirmed">恢復預約</button><button class="btn btn-sm btn-danger" data-action="cancelled">取消</button>';
   return '<tr class="'+(status==='cancelled'?'cancelled':'')+'" data-code="'+esc(b.bookingCode||'')+'" data-start="'+esc(b.startTime)+'">'
   +'<td data-label="編號"><span class="code">'+esc(b.bookingCode||'—')+'</span></td>'
@@ -269,7 +274,7 @@ function renderTable(){
   +'<td data-label="日期時間"><span class="datetime">'+esc(dateStr)+'<small>'+esc(timeStr)+'</small></span></td>'
   +'<td data-label="會員／備註" class="member-cell"><strong>'+esc(b.memberId||'—')+'</strong></td>'
   +'<td data-label="人數・用途">'+party+' 人・'+esc(purposeText(b.purpose))+'</td>'
-  +'<td data-label="來源"><span class="badge '+(source==='public'?'b-public':'b-internal')+'">'+(source==='public'?'公眾':source==='internal'?'內部':'其他')+'</span></td>'
+  +'<td data-label="來源"><span class="badge '+(source==='public'?'b-public':'b-internal')+'">'+(isClosure(b)?'暫停開放':source==='public'?'公眾':source==='internal'?'內部':'其他')+'</span></td>'
   +'<td data-label="操作"><div class="row-actions">'+actions+'</div></td></tr>';
  }).join('');
  tbody.querySelectorAll('button[data-action]').forEach(btn=>btn.addEventListener('click',()=>{const tr=btn.closest('tr');updateStatus(tr.dataset.code,tr.dataset.start,btn.dataset.action,btn)}));tbody.querySelectorAll('button[data-delete-permanent]').forEach(btn=>btn.addEventListener('click',()=>{const tr=btn.closest('tr');deletePermanent(tr.dataset.code,tr.dataset.start,btn)}));
