@@ -177,7 +177,7 @@ td:nth-child(7){grid-column:1/-1;grid-row:5;margin-top:7px}
    <div><label for="rankSearch">搜尋會員</label><input type="search" id="rankSearch" placeholder="會員號碼"></div>
   </div>
   <p class="hint" id="statsNote"></p>
-  <div class="stats-grid" id="statsCards"></div>
+  <div class="stats-grid" id="statsCards"></div><div class="mini" style="margin-bottom:14px"><h3 id="newMemberTitle">新會員達 3 次</h3><p class="hint">第一次預約喺所選範圍內、而且範圍內已用滿 3 次或以上嘅公眾會員。</p><div class="absent-list" id="newMemberList"></div></div>
   <div class="stats-cols">
    <div class="mini"><h3>預約性質（未取消）</h3><div id="sourceBars"></div></div>
    <div class="mini"><h3>用途分佈（未取消）</h3><div id="purposeBars"></div></div>
@@ -341,8 +341,14 @@ function renderStats(){
  const q=$('rankSearch').value.trim().toLowerCase();
  let absent=[...allMembers.entries()].filter(([id,count])=>count>0&&!present.has(id)).sort((a,b)=>b[1]-a[1]);
  if(q)absent=absent.filter(([id])=>id.toLowerCase().includes(q));
- const cards=[['範圍內預約次數',s.total,'含已取消'],['有效預約',s.effective,'未取消'],['總時數',s.hours.toFixed(1),'小時（未取消）'],['出現會員',present.size,'只計公眾・未取消'],['未出現會員',absent.length,'歷史曾預約'],['使用人次',s.partyTotal,'有填人數 '+s.partySample+' 筆'+(s.partyAvg==null?'':'・平均 '+s.partyAvg.toFixed(1)+' 人')],['已取消',s.cancelled,'']];
+ const pubCount=eff.filter(b=>normSource(b.source)==='public').length,intCount=eff.filter(b=>normSource(b.source)==='internal').length;
+ const firstSeen=new Map(),rangeCount=new Map();
+ allBookings.filter(b=>normSource(b.source)==='public'&&String(b.memberId??'').trim()&&normStatus(b.status)!=='cancelled').forEach(b=>{const id=String(b.memberId).trim(),k=dateKey(startOf(b));if(!firstSeen.has(id)||k<firstSeen.get(id))firstSeen.set(id,k)});
+ eff.filter(b=>normSource(b.source)==='public'&&String(b.memberId??'').trim()).forEach(b=>{const id=String(b.memberId).trim();rangeCount.set(id,(rangeCount.get(id)||0)+1)});
+ const newKpi=[...rangeCount.entries()].filter(([id,count])=>count>=3&&(!scope.from||firstSeen.get(id)>=scope.from)&&(!scope.to||firstSeen.get(id)<=scope.to)).sort((a,b)=>b[1]-a[1]);
+ const cards=[['預約次數',s.effective,'公眾 '+pubCount+'・內部 '+intCount+(s.cancelled?'・已取消 '+s.cancelled:'')],['使用量',s.hours.toFixed(0)+' 小時',s.partyTotal+' 人次'+(s.partyAvg==null?'':'・平均 '+s.partyAvg.toFixed(1)+' 人／次')],['會員出現',present.size+' 位','未出現 '+absent.length+' 位（名單喺下面）'],['新會員達 3 次',newKpi.length+' 位','KPI：新會員用滿 3 次']];
  $('statsCards').innerHTML=cards.map(c=>'<div class="stat"><span>'+esc(c[0])+'</span><strong>'+esc(c[1])+'</strong><small>'+esc(c[2])+'</small></div>').join('');
+ $('newMemberTitle').textContent='新會員達 3 次（'+newKpi.length+' 位）';$('newMemberList').innerHTML=newKpi.length?newKpi.map(([id,count])=>'<span class="absent-chip"><strong>'+esc(id)+'</strong> <small>'+count+' 次</small></span>').join(''):'<p class="hint">呢段日期未有新會員用滿 3 次。</p>';
  bars('sourceBars',countBy(eff,b=>({public:'公眾預約',internal:'內部扣起',other:'其他／未分類'}[normSource(b.source)])));
  bars('purposeBars',countBy(eff,b=>purposeText(b.purpose)));
  bars('attendanceBars',[['已預約／使用中',rows.filter(b=>normStatus(b.status)==='confirmed'&&!isDefaultArrived(b)).length],['已使用',s.checked],['未到場',s.noShow],['已取消',s.cancelled]]);
