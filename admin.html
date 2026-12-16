@@ -38,6 +38,7 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
 .bar-row{display:grid;grid-template-columns:82px 1fr 42px;gap:8px;align-items:center;margin:7px 0;font-size:.86rem}.bar-track{height:12px;background:#e8f0ee;border-radius:99px;overflow:hidden}.bar-fill{height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2));border-radius:99px;min-width:0}
 .rank-table{min-width:760px}.sort-btn{background:none;border:0;color:inherit;font-weight:850;cursor:pointer;padding:0}
 @media(max-width:700px){.card{padding:16px}.header-inner{align-items:flex-start}table{min-width:0}.table-wrap{border:0;overflow:visible}thead{display:none}tbody,tr,td{display:block}tr{border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:10px;background:#fff}td{border:0;padding:5px 0;display:grid;grid-template-columns:92px 1fr;gap:10px}td:before{content:attr(data-label);color:var(--muted);font-weight:800;font-size:.8rem}.row-actions{min-width:0}.rank-table{min-width:0}.bar-row{grid-template-columns:70px 1fr 38px}}
+.collapse-box>summary{cursor:pointer;font-size:1.25rem;font-weight:800;color:var(--ink);list-style:none}.collapse-box>summary::-webkit-details-marker{display:none}.collapse-box>summary::after{content:" ＋";color:var(--brand)}.collapse-box[open]>summary::after{content:" －"}#rankDetails>summary{font-size:1.05rem;margin-top:18px}
 </style>
 </head>
 <body>
@@ -73,27 +74,6 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
   <div class="table-wrap"><table><thead><tr><th>預約編號</th><th>狀態</th><th>日期</th><th>時間</th><th>會員號碼／備註</th><th>人數</th><th>用途</th><th>來源</th><th>操作</th></tr></thead><tbody id="bookingBody"><tr><td colspan="9" class="loading">載入中...</td></tr></tbody></table></div>
  </section>
 
- <section class="card" aria-labelledby="statsTitle">
-  <h2 id="statsTitle">統計 <span class="tag-count">即時按完整預約資料計算</span></h2>
-  <div class="row">
-   <div><label for="statsRange">統計範圍</label><select id="statsRange"><option value="all">全部</option><option value="month">本月</option><option value="3months">最近 3 個月</option><option value="custom">自訂日期</option></select></div>
-   <div><label for="statsFrom">統計開始日期</label><input type="date" id="statsFrom" disabled></div>
-   <div><label for="statsTo">統計結束日期</label><input type="date" id="statsTo" disabled></div>
-   <div><label for="rankSearch">搜尋會員排行榜</label><input type="search" id="rankSearch" placeholder="會員號碼"></div>
-  </div>
-  <p class="hint" id="statsNote"></p>
-  <div class="stats-grid" id="statsCards"></div>
-  <div class="stats-cols">
-   <div class="mini"><h3>來源分佈</h3><div id="sourceBars"></div></div>
-   <div class="mini"><h3>用途分佈</h3><div id="purposeBars"></div></div>
-   <div class="mini"><h3>星期熱門程度</h3><div id="weekdayBars"></div></div>
-   <div class="mini"><h3>開始時段熱門程度</h3><div id="hourBars"></div></div>
-   <div class="mini"><h3>每月趨勢（最近 6 個月）</h3><div id="monthBars"></div></div>
-   <div class="mini"><h3>到場情況</h3><div id="attendanceBars"></div></div>
-  </div>
-  <h3 style="margin:18px 0 10px">會員排行榜（只計公眾預約）</h3>
-  <div class="table-wrap"><table class="rank-table"><thead><tr><th>會員號碼</th><th><button class="sort-btn" type="button" data-rank-sort="count">預約次數 ↕</button></th><th><button class="sort-btn" type="button" data-rank-sort="hours">總時數 ↕</button></th><th>已到場</th><th>未到</th><th>取消</th><th>最近預約日期</th></tr></thead><tbody id="rankBody"></tbody></table></div>
- </section>
 
  <section class="card" aria-labelledby="internalTitle">
   <h2 id="internalTitle">內部扣起時段</h2>
@@ -145,6 +125,28 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
    <div><label for="exportTo">結束日期</label><input type="date" id="exportTo"></div>
    <div style="align-self:end;padding-bottom:13px"><button class="btn btn-green" id="exportBtn" type="button">匯出 Excel（含統計）</button></div>
   </div>
+ </section>
+
+ <section class="card" aria-labelledby="statsTitle">
+  <details class="collapse-box" id="statsDetails"><summary><span id="statsTitle">統計</span> <span class="tag-count">撳開先顯示</span></summary><div style="margin-top:16px">
+  <div class="row">
+   <div><label for="statsRange">統計範圍</label><select id="statsRange"><option value="all">全部</option><option value="month">本月</option><option value="3months">最近 3 個月</option><option value="custom">自訂日期</option></select></div>
+   <div><label for="statsFrom">統計開始日期</label><input type="date" id="statsFrom" disabled></div>
+   <div><label for="statsTo">統計結束日期</label><input type="date" id="statsTo" disabled></div>
+   <div><label for="rankSearch">搜尋會員排行榜</label><input type="search" id="rankSearch" placeholder="會員號碼"></div>
+  </div>
+  <p class="hint" id="statsNote"></p>
+  <div class="stats-grid" id="statsCards"></div>
+  <div class="stats-cols">
+   <div class="mini"><h3>來源分佈</h3><div id="sourceBars"></div></div>
+   <div class="mini"><h3>用途分佈</h3><div id="purposeBars"></div></div>
+   <div class="mini"><h3>星期熱門程度</h3><div id="weekdayBars"></div></div>
+   <div class="mini"><h3>開始時段熱門程度</h3><div id="hourBars"></div></div>
+   <div class="mini"><h3>每月趨勢（最近 6 個月）</h3><div id="monthBars"></div></div>
+   <div class="mini"><h3>到場情況</h3><div id="attendanceBars"></div></div>
+  </div>
+  <details class="collapse-box" id="rankDetails"><summary>會員排行榜（只計公眾預約）</summary>
+  <div class="table-wrap" style="margin-top:12px"><table class="rank-table"><thead><tr><th>會員號碼</th><th><button class="sort-btn" type="button" data-rank-sort="count">預約次數 ↕</button></th><th><button class="sort-btn" type="button" data-rank-sort="hours">總時數 ↕</button></th><th>已到場</th><th>未到</th><th>取消</th><th>最近預約日期</th></tr></thead><tbody id="rankBody"></tbody></table></div></details></div></details>
  </section>
 </main>
 <script>
