@@ -95,12 +95,6 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
  <section class="card" aria-labelledby="batchTitle">
   <h2 id="batchTitle">批次扣起房間（星期二至日）</h2>
   <div id="batchMsg" class="msg" role="alert"></div>
-  <div class="preset-row" aria-label="批次常用預設">
-   <button class="btn btn-sm" type="button" data-preset="weekendFull">星期五至日全日</button>
-   <button class="btn btn-sm" type="button" data-preset="weekday">星期二至五 14:00–22:00</button>
-   <button class="btn btn-sm" type="button" data-preset="weekend">星期六至日</button>
-   <button class="btn btn-sm" type="button" data-preset="allFull">星期二至日全日</button>
-  </div>
   <div class="preset-row" aria-label="逢星期快速選擇">
    <button class="btn btn-sm" type="button" data-weekday-preset="1">逢星期一</button>
    <button class="btn btn-sm" type="button" data-weekday-preset="2">逢星期二</button>
@@ -348,13 +342,6 @@ async function submitInternal(){
 /* ===== 批次扣起 ===== */
 function buildBatchDays(){const labels={2:'星期二',3:'星期三',4:'星期四',5:'星期五',6:'星期六',0:'星期日'};$('batchDays').innerHTML=Object.entries(labels).map(([v,label])=>'<label><input type="checkbox" class="batch-day" value="'+v+'">'+label+'</label>').join('')}
 function setBatchDays(days){document.querySelectorAll('.batch-day').forEach(cb=>cb.checked=days.includes(Number(cb.value)))}
-function applyPreset(name){
- if(name==='weekendFull'){setBatchDays([5,6,0]);$('batchFullDay').checked=true}
- if(name==='weekday'){setBatchDays([2,3,4,5]);$('batchFullDay').checked=false;$('batchStartTime').value='14:00';$('batchEndTime').value='22:00'}
- if(name==='weekend'){setBatchDays([6,0]);$('batchFullDay').checked=true}
- if(name==='allFull'){setBatchDays([2,3,4,5,6,0]);$('batchFullDay').checked=true}
- syncBatchTimes();showMsg('batchMsg','已套用快速選擇，請揀開始／結束日期，再檢查每日時間同備註。');$('batchFrom').focus();
-}
 function applyWeekdayPreset(day){
  const labels={0:'星期日',1:'星期一',2:'星期二',3:'星期三',4:'星期四',5:'星期五',6:'星期六'};
  if(day===1){alert('星期一本身唔開放預約，唔需要批次扣起。');showMsg('batchMsg','星期一本身唔開放，唔需要扣起。','error');return}
@@ -417,7 +404,6 @@ $('refreshBtn').addEventListener('click',loadBookings);
 document.querySelectorAll('[data-rank-sort]').forEach(btn=>btn.addEventListener('click',()=>{const key=btn.dataset.rankSort;if(rankSort.key===key)rankSort.dir*=-1;else rankSort={key,dir:-1};renderStats()}));
 $('internalPrev').addEventListener('click',()=>changeInternalMonth(-1));$('internalNext').addEventListener('click',()=>changeInternalMonth(1));
 $('internalDuration').addEventListener('change',renderInternalSlots);$('internalSubmitBtn').addEventListener('click',submitInternal);
-document.querySelectorAll('[data-preset]').forEach(btn=>btn.addEventListener('click',()=>applyPreset(btn.dataset.preset)));
 document.querySelectorAll('[data-weekday-preset]').forEach(btn=>btn.addEventListener('click',()=>applyWeekdayPreset(Number(btn.dataset.weekdayPreset))));
 $('batchFullDay').addEventListener('change',syncBatchTimes);$('batchBtn').addEventListener('click',handleBatchBlock);$('exportBtn').addEventListener('click',exportExcel);
 buildBatchDays();syncBatchTimes();
