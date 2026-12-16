@@ -230,7 +230,7 @@ function renderTable(){
   const party=(b.partySize===''||b.partySize==null)?'—':esc(b.partySize);
   let actions='';
   if(status==='cancelled')actions='<button class="btn btn-sm" data-action="confirmed">恢復</button><button class="btn btn-sm btn-danger" data-delete-permanent="1">徹底刪除</button>';
-  else actions=(status!=='checked_in'?'<button class="btn btn-sm" data-action="checked_in">已到場</button>':'')+(status!=='no_show'?'<button class="btn btn-sm" data-action="no_show">未到</button>':'')+(status!=='confirmed'?'<button class="btn btn-sm" data-action="confirmed">恢復確認</button>':'')+'<button class="btn btn-sm btn-danger" data-action="cancelled">取消</button>';
+  else actions=(status!=='checked_in'?'<button class="btn btn-sm" data-action="checked_in">已到場</button>':'')+(status==='confirmed'?'<button class="btn btn-sm" data-action="no_show">未到</button>':'')+(status!=='confirmed'?'<button class="btn btn-sm" data-action="confirmed">恢復確認</button>':'')+'<button class="btn btn-sm btn-danger" data-action="cancelled">取消</button>';
   return '<tr class="'+(status==='cancelled'?'cancelled':'')+'" data-code="'+esc(b.bookingCode||'')+'" data-start="'+esc(b.startTime)+'">'
   +'<td data-label="編號"><span class="code">'+esc(b.bookingCode||'—')+'</span></td>'
   +'<td data-label="狀態"><div class="status-badges"><span class="badge b-'+esc(status.replace('_',''))+'">'+esc(statusText(status))+'</span>'+timeBadge+'</div></td>'
