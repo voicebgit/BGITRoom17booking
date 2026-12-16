@@ -37,8 +37,35 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
 .stats-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.mini{border:1px solid var(--line);border-radius:14px;padding:14px}.mini h3{font-size:.98rem;margin-bottom:10px}
 .bar-row{display:grid;grid-template-columns:82px 1fr 42px;gap:8px;align-items:center;margin:7px 0;font-size:.86rem}.bar-track{height:12px;background:#e8f0ee;border-radius:99px;overflow:hidden}.bar-fill{height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2));border-radius:99px;min-width:0}
 .rank-table{min-width:560px}.absent-list{display:flex;gap:8px;flex-wrap:wrap;max-height:220px;overflow:auto}.absent-chip{background:#f6faf9;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:.86rem}.absent-chip small{color:var(--muted)}.sort-btn{background:none;border:0;color:inherit;font-weight:850;cursor:pointer;padding:0}
-@media(max-width:700px){.card{padding:16px}.header-inner{align-items:flex-start}table{min-width:0}.table-wrap{border:0;overflow:visible}thead{display:none}tbody,tr,td{display:block}tr{border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:10px;background:#fff}td{border:0;padding:5px 0;display:grid;grid-template-columns:92px 1fr;gap:10px}td:before{content:attr(data-label);color:var(--muted);font-weight:800;font-size:.8rem}.row-actions{min-width:0}.rank-table{min-width:0}.bar-row{grid-template-columns:70px 1fr 38px}}
-.collapse-box>summary{cursor:pointer;font-size:1.25rem;font-weight:800;color:var(--ink);list-style:none}.collapse-box>summary::-webkit-details-marker{display:none}.collapse-box>summary::after{content:" ＋";color:var(--brand)}.collapse-box[open]>summary::after{content:" －"}#rankDetails>summary{font-size:1.05rem;margin-top:18px}
+@media(max-width:700px){
+header{padding:14px 14px 24px}header h1{font-size:1.25rem}header p{font-size:.85rem}
+#mainScreen{padding:0 8px;margin-bottom:20px}
+.mobile-nav{display:flex;gap:6px;position:sticky;top:6px;z-index:20;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:999px;padding:5px;margin-bottom:10px;overflow-x:auto;box-shadow:var(--shadow)}
+.mobile-nav a{flex:1;text-align:center;white-space:nowrap;text-decoration:none;color:var(--brand);font-weight:800;font-size:.82rem;padding:7px 9px;border-radius:999px;background:var(--soft)}
+.card{padding:13px;margin-bottom:10px;border-radius:15px;scroll-margin-top:58px}.card h2{font-size:1.02rem;margin-bottom:10px}
+.row{grid-template-columns:1fr 1fr;gap:8px}label{font-size:.85rem;margin-bottom:3px}input,select{min-height:41px;padding:8px 10px;margin-bottom:9px}
+.quick,.preset-row{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-bottom:9px}.quick .btn,.preset-row .btn{flex:0 0 auto}
+.hint{font-size:.8rem;margin-bottom:9px}.btn{min-height:41px;padding:8px 13px}
+table{min-width:0}.table-wrap{border:0;overflow:visible}thead{display:none}tbody{display:block}
+tr{display:grid;grid-template-columns:1fr auto;gap:1px 10px;border:1px solid var(--line);border-radius:13px;padding:10px 12px;margin-bottom:8px;background:#fff}
+td{display:block;border:0;padding:1px 0;min-width:0}td:before{display:none}
+td:nth-child(1){grid-column:1;grid-row:3;font-size:.78rem}
+td:nth-child(2){grid-column:2;grid-row:1;text-align:right}
+td:nth-child(3){grid-column:1;grid-row:1}
+td:nth-child(4){grid-column:1/-1;grid-row:2;font-size:1rem}
+td:nth-child(5){grid-column:1;grid-row:4;color:var(--muted);font-size:.86rem}
+td:nth-child(6){grid-column:2;grid-row:3;text-align:right}
+td:nth-child(7){grid-column:1/-1;grid-row:5;margin-top:7px}
+.datetime small{display:inline;margin-left:7px}
+.row-actions{min-width:0}.row-actions .btn{flex:1}
+.rank-table{min-width:0}.rank-table tr{grid-template-columns:1fr auto auto}.rank-table td:nth-child(1){grid-column:1;grid-row:1}.rank-table td:nth-child(2){grid-column:2;grid-row:1}.rank-table td:nth-child(3){grid-column:3;grid-row:1}.rank-table td:nth-child(4){grid-column:1/-1;grid-row:2;color:var(--muted);font-size:.82rem}
+.cal-day{min-height:38px;border-radius:10px}.calendar-grid{gap:4px}.slot-grid{grid-template-columns:repeat(3,1fr);gap:7px}.slot-btn{min-height:44px;padding:7px 4px;font-size:.86rem}
+.weekdays{gap:6px;margin-bottom:10px}.weekdays label{padding:5px 9px}
+.stats-grid{grid-template-columns:1fr 1fr;gap:8px}.stat{padding:10px}.stat strong{font-size:1.28rem}
+.stats-cols{grid-template-columns:1fr;gap:9px}.mini{padding:11px}.bar-row{grid-template-columns:70px 1fr 38px;margin:5px 0}
+.absent-list{max-height:150px}
+}
+.mobile-nav{display:none}.collapse-box>summary{cursor:pointer;font-size:1.25rem;font-weight:800;color:var(--ink);list-style:none}.collapse-box>summary::-webkit-details-marker{display:none}.collapse-box>summary::after{content:" ＋";color:var(--brand)}.collapse-box[open]>summary::after{content:" －"}#rankDetails>summary{font-size:1.05rem;margin-top:18px}
 </style>
 </head>
 <body>
@@ -54,7 +81,8 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
 </section>
 
 <main id="mainScreen">
- <section class="card" aria-labelledby="listTitle">
+ <nav class="mobile-nav" aria-label="管理功能"><a href="#secList">預約記錄</a><a href="#secInternal">內部扣起</a><a href="#secBatch">批次扣起</a><a href="#secExport">匯出</a><a href="#secStats">統計</a></nav>
+ <section class="card" id="secList" aria-labelledby="listTitle">
   <h2 id="listTitle">預約記錄 <span id="bookingCount" class="tag-count"></span></h2>
   <div id="adminMsg" class="msg" role="alert"></div>
   <div class="actions quick">
@@ -76,7 +104,7 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
  </section>
 
 
- <section class="card" aria-labelledby="internalTitle">
+ <section class="card" id="secInternal" aria-labelledby="internalTitle">
   <h2 id="internalTitle">內部扣起時段</h2>
   <div id="internalMsg" class="msg" role="alert"></div>
   <div class="calendar-nav"><button id="internalPrev" type="button" aria-label="上一個月">‹</button><strong id="internalCalTitle"></strong><button id="internalNext" type="button" aria-label="下一個月">›</button></div>
@@ -93,7 +121,7 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
   </div>
  </section>
 
- <section class="card" aria-labelledby="batchTitle">
+ <section class="card" id="secBatch" aria-labelledby="batchTitle">
   <h2 id="batchTitle">批次扣起房間（星期二至日）</h2>
   <div id="batchMsg" class="msg" role="alert"></div>
   <div class="preset-row" aria-label="逢星期快速選擇">
@@ -130,7 +158,7 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
   <button class="btn btn-primary" id="batchBtn" type="button">執行批次扣起</button>
  </section>
 
- <section class="card" aria-labelledby="exportTitle">
+ <section class="card" id="secExport" aria-labelledby="exportTitle">
   <h2 id="exportTitle">匯出預約記錄</h2>
   <div class="row">
    <div><label for="exportFrom">開始日期</label><input type="date" id="exportFrom"></div>
@@ -139,7 +167,7 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
   </div>
  </section>
 
- <section class="card" aria-labelledby="statsTitle">
+ <section class="card" id="secStats" aria-labelledby="statsTitle">
   <details class="collapse-box" id="statsDetails"><summary><span id="statsTitle">統計</span> <span class="tag-count">撳開先顯示</span></summary><div style="margin-top:16px">
   <div class="row">
    <div><label for="statsRange">統計範圍</label><select id="statsRange"><option value="all">全部</option><option value="month">本月</option><option value="3months">最近 3 個月</option><option value="custom">自訂日期</option></select></div>
