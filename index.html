@@ -275,11 +275,11 @@ const json=await res.json().catch(()=>({}));
 if(!res.ok||json.status!=='success'){showMsg(serverError(json),'error');await loadBookings();return}
 $('overlayBadge').textContent=t.success;$('bookingCodeLabel').textContent=t.code;$('bookingCodeValue').textContent=json.bookingCode||'—';$('screenshotText').textContent=t.screenshot;$('backBtn').textContent=t.back;
 $('overlayBookingInfo').innerHTML=esc(t.date)+'<strong>'+esc(selectedDate)+'</strong><br>'+esc(t.time)+'<strong>'+selectedStart+':00 - '+(selectedStart+duration)+':00</strong><br>'+esc(t.memberOut)+'<strong>'+esc(memberId)+'</strong><br>'+esc(t.partyOut)+'<strong>'+partySize+'</strong><br>'+esc(t.purposeOut)+'<strong>'+esc(purpose==='band'?'Band':'Party Room')+'</strong>';
-const overlay=$('rulesOverlay');overlay.classList.add('active');overlay.scrollTop=0;$('backBtn').focus();await loadBookings();
+const overlay=$('rulesOverlay');overlay.classList.add('active');document.body.style.overflow='hidden';overlay.scrollTop=0;requestAnimationFrame(()=>{overlay.scrollTop=0});await loadBookings();overlay.scrollTop=0;
 }catch(e){console.error(e);showMsg(t.errNet,'error')}
 finally{btn.disabled=false;btn.textContent=t.submit}
 }
-function closeRules(){$('rulesOverlay').classList.remove('active');selectedDate=null;selectedStart=null;$('slotCard').hidden=true;$('formCard').hidden=true;$('agreeTerms').checked=false;$('memberId').value='';$('purpose').value='';$('msg').textContent='';$('msg').className='msg';renderCalendar();window.scrollTo({top:0,behavior:'smooth'})}
+function closeRules(){$('rulesOverlay').classList.remove('active');document.body.style.overflow='';selectedDate=null;selectedStart=null;$('slotCard').hidden=true;$('formCard').hidden=true;$('agreeTerms').checked=false;$('memberId').value='';$('purpose').value='';$('msg').textContent='';$('msg').className='msg';renderCalendar();window.scrollTo({top:0,behavior:'smooth'})}
 function openModal(){lastFocus=document.activeElement;const m=$('termsModal');m.hidden=false;m.classList.add('open');$('modalClose').focus()}
 function closeModal(){const m=$('termsModal');m.classList.remove('open');m.hidden=true;if(lastFocus)lastFocus.focus()}
 function renderRules(){$('rulesList').innerHTML=RULES.map(r=>'<div class="rule-item"><div class="rule-icon">'+r[0]+'</div><div>'+r[1]+'<em>'+esc(r[2])+'</em></div></div>').join('')}
