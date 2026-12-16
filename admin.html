@@ -108,7 +108,7 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
    <button class="btn btn-sm btn-danger" type="button" data-closure-preset="紅日暫停開放">假日全日暫停開放</button>
    <button class="btn btn-sm btn-danger" type="button" data-closure-preset="維護停開">維護全日停開</button>
   </div>
-  <p class="hint">快速選擇：逢星期幾就先撳星期，再揀日期範圍同每日時間；假日／維護按鈕會自動揀星期二至日、全日扣起同填好原因，你只需要揀日期範圍（單日就開始＝結束）同填同事名。會員喺預約頁會見到「暫停開放」。</p>
+  <p class="hint">快速選擇：逢星期幾就先撳星期，再揀日期範圍同每日時間；假日／維護按鈕係一鍵預設：星期、時間、原因全部自動填好兼鎖定，只需要揀日期（連續多日先改結束日期）再確認，唔使填同事名。會員喺預約頁會見到「暫停開放」。</p>
   <div class="row">
    <div><label for="batchFrom">開始日期</label><input type="date" id="batchFrom"></div>
    <div><label for="batchTo">結束日期</label><input type="date" id="batchTo"></div>
@@ -154,7 +154,7 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
    <div class="mini"><h3>用途分佈（未取消）</h3><div id="purposeBars"></div></div>
    <div class="mini"><h3>狀態分佈</h3><div id="attendanceBars"></div></div>
   </div>
-  <div class="mini" style="margin-top:14px"><h3 id="absentTitle">範圍內未出現會員</h3><p class="hint">歷史曾作公眾預約、但所選日期範圍內冇未取消預約嘅會員；括號係最近一次預約日期。</p><div class="absent-list" id="absentList"></div></div>
+  <div class="mini" style="margin-top:14px"><h3 id="absentTitle">範圍內未出現會員</h3><p class="hint">歷史曾作公眾預約、但所選日期範圍內冇未取消預約嘅會員；數字係歷史預約次數（未取消）。</p><div class="absent-list" id="absentList"></div></div>
   <details class="collapse-box" id="rankDetails"><summary>會員排行榜（只計公眾預約）</summary>
   <div class="table-wrap" style="margin-top:12px"><table class="rank-table"><thead><tr><th>會員號碼</th><th><button class="sort-btn" type="button" data-rank-sort="count">預約次數（未取消）↕</button></th><th><button class="sort-btn" type="button" data-rank-sort="hours">總時數 ↕</button></th><th>最近預約日期</th></tr></thead><tbody id="rankBody"></tbody></table></div></details></div></details>
  </section>
@@ -164,7 +164,7 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
 const WORKER_URL='https://room17booking.voicebgit.workers.dev/';
 const HOURS_BY_DAY={2:{start:14,end:22},3:{start:14,end:22},4:{start:14,end:22},5:{start:14,end:22},6:{start:11,end:22},0:{start:11,end:18}};
 const TOKEN_KEY='partyRoomAdminToken',EXP_KEY='partyRoomAdminExpiresAt';
-let allBookings=[],authToken='',internalYear,internalMonth,internalSelectedDate=null,internalSelectedStart=null,rankSort={key:'count',dir:-1};
+let allBookings=[],authToken='',internalYear,internalMonth,internalSelectedDate=null,internalSelectedStart=null,rankSort={key:'count',dir:-1},closureMode='';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const apiUrl=path=>new URL(path,WORKER_URL).toString();
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
@@ -237,7 +237,7 @@ function renderTable(){
   else if(status==='confirmed')actions='<button class="btn btn-sm" data-action="no_show">標記未到場</button><button class="btn btn-sm btn-danger" data-action="cancelled">取消</button>';else if(status==='no_show')actions='<button class="btn btn-sm" data-action="confirmed">撤銷未到場</button><button class="btn btn-sm btn-danger" data-action="cancelled">取消</button>';else actions='<button class="btn btn-sm" data-action="confirmed">恢復預約</button><button class="btn btn-sm btn-danger" data-action="cancelled">取消</button>';
   return '<tr class="'+(status==='cancelled'?'cancelled':'')+'" data-code="'+esc(b.bookingCode||'')+'" data-start="'+esc(b.startTime)+'">'
   +'<td data-label="編號"><span class="code">'+esc(b.bookingCode||'—')+'</span></td>'
-  +'<td data-label="狀態"><div class="status-badges"><span class="badge b-'+esc(status.replace('_',''))+'">'+esc(statusText(status,b))+'</span></div>'</td>'
+  +'<td data-label="狀態"><div class="status-badges"><span class="badge b-'+esc(status.replace('_',''))+'">'+esc(statusText(status,b))+'</span></div></td>'
   +'<td data-label="日期時間"><span class="datetime">'+esc(dateStr)+'<small>'+esc(timeStr)+'</small></span></td>'
   +'<td data-label="會員／備註" class="member-cell"><strong>'+esc(b.memberId||'—')+'</strong></td>'
   +'<td data-label="人數・用途">'+party+' 人・'+esc(purposeText(b.purpose))+'</td>'
@@ -303,10 +303,10 @@ function renderStats(){
  $('statsFrom').disabled=scope.mode!=='custom';$('statsTo').disabled=scope.mode!=='custom';
  $('statsNote').textContent='口徑：按預約開始日期篩選；舊資料狀態空白當正常預約；已結束而冇標記嘅預約當「已使用」，只有特意標記「未到場」先計未到場；性質／用途／時數只計未取消預約；排行榜同未出現會員只計公眾會員，內部備註唔當會員。'+(scope.from?' 範圍：'+scope.from+' 至 '+(scope.to||'不限')+'。':' 範圍：全部。');
  const allMembers=new Map();
- allBookings.filter(b=>normSource(b.source)==='public'&&String(b.memberId??'').trim()).forEach(b=>{const id=String(b.memberId).trim();if(!allMembers.has(id)||startOf(b)>allMembers.get(id))allMembers.set(id,startOf(b))});
+ allBookings.filter(b=>normSource(b.source)==='public'&&String(b.memberId??'').trim()).forEach(b=>{const id=String(b.memberId).trim();if(!allMembers.has(id))allMembers.set(id,0);if(normStatus(b.status)!=='cancelled')allMembers.set(id,allMembers.get(id)+1)});
  const present=new Set(eff.filter(b=>normSource(b.source)==='public'&&String(b.memberId??'').trim()).map(b=>String(b.memberId).trim()));
  const q=$('rankSearch').value.trim().toLowerCase();
- let absent=[...allMembers.entries()].filter(([id])=>!present.has(id)).sort((a,b)=>b[1]-a[1]);
+ let absent=[...allMembers.entries()].filter(([id,count])=>count>0&&!present.has(id)).sort((a,b)=>b[1]-a[1]);
  if(q)absent=absent.filter(([id])=>id.toLowerCase().includes(q));
  const cards=[['範圍內預約次數',s.total,'含已取消'],['有效預約',s.effective,'未取消'],['總時數',s.hours.toFixed(1),'小時（未取消）'],['出現會員',present.size,'只計公眾・未取消'],['未出現會員',absent.length,'歷史曾預約'],['已取消',s.cancelled,'']];
  $('statsCards').innerHTML=cards.map(c=>'<div class="stat"><span>'+esc(c[0])+'</span><strong>'+esc(c[1])+'</strong><small>'+esc(c[2])+'</small></div>').join('');
@@ -314,7 +314,7 @@ function renderStats(){
  bars('purposeBars',countBy(eff,b=>purposeText(b.purpose)));
  bars('attendanceBars',[['已預約／使用中',rows.filter(b=>normStatus(b.status)==='confirmed'&&!isDefaultArrived(b)).length],['已使用',s.checked],['未到場',s.noShow],['已取消',s.cancelled]]);
  $('absentTitle').textContent='範圍內未出現會員（'+absent.length+' 位）';
- $('absentList').innerHTML=absent.length?absent.map(([id,latest])=>'<span class="absent-chip"><strong>'+esc(id)+'</strong> <small>最近 '+esc(dateKey(latest))+'</small></span>').join(''):'<p class="hint">呢個範圍內所有歷史會員都有出現。</p>';
+ $('absentList').innerHTML=absent.length?absent.map(([id,count])=>'<span class="absent-chip"><strong>'+esc(id)+'</strong> <small>'+count+' 次</small></span>').join(''):'<p class="hint">呢個範圍內所有歷史會員都有出現。</p>';
  const ranking=memberRanking(rows).filter(r=>r.count>0);
  $('rankBody').innerHTML=ranking.length?ranking.map(r=>'<tr><td data-label="會員"><strong>'+esc(r.memberId)+'</strong></td><td data-label="次數">'+r.count+'</td><td data-label="時數">'+r.hours.toFixed(1)+'</td><td data-label="最近預約">'+esc(dateKey(r.latest))+'</td></tr>').join(''):'<tr><td colspan="4" class="loading">暫無符合條件嘅公眾會員資料。</td></tr>';
 }
@@ -362,14 +362,15 @@ function buildBatchDays(){const labels={2:'星期二',3:'星期三',4:'星期四
 function setBatchDays(days){document.querySelectorAll('.batch-day').forEach(cb=>cb.checked=days.includes(Number(cb.value)))}
 function applyWeekdayPreset(day){
  const labels={0:'星期日',1:'星期一',2:'星期二',3:'星期三',4:'星期四',5:'星期五',6:'星期六'};
- setBatchDays([day]);$('batchFullDay').checked=false;
+ setClosureMode('');setBatchDays([day]);$('batchFullDay').checked=false;
  $('batchStartTime').value=pad(HOURS_BY_DAY[day].start)+':00';$('batchEndTime').value=pad(HOURS_BY_DAY[day].end)+':00';
  syncBatchTimes();showMsg('batchMsg','已選逢'+labels[day]+'，請揀日期範圍，再按需要改每日時間。');$('batchFrom').focus();
 }
-function applyClosurePreset(reason){setBatchDays([2,3,4,5,6,0]);$('batchFullDay').checked=true;$('batchReason').value=reason;$('batchPurpose').value='activity';syncBatchTimes();showMsg('batchMsg','已選「'+reason+'」全日扣起，請揀日期範圍（單日開始＝結束）同填同事名；會員預約頁會顯示暫停開放。');$('batchFrom').focus()}
+function setClosureMode(reason){closureMode=reason;const lock=!!reason;document.querySelectorAll('.batch-day').forEach(cb=>cb.disabled=lock);['batchFullDay','batchStartTime','batchEndTime','batchPurpose','batchReason','batchStaff','batchNote'].forEach(id=>$(id).disabled=lock);$('batchBtn').textContent=lock?'確認全日暫停開放':'執行批次扣起'}
+function applyClosurePreset(reason){setBatchDays([2,3,4,5,6,0]);$('batchFullDay').checked=true;$('batchReason').value=reason;$('batchPurpose').value='activity';setClosureMode(reason);showMsg('batchMsg','已預設「'+reason+'」全日扣起，其他唔使揀，只需要揀日期（連續多日就改結束日期），再撳確認。');$('batchFrom').focus()}
 function syncBatchTimes(){const full=$('batchFullDay').checked;$('batchStartTime').disabled=full;$('batchEndTime').disabled=full}
 async function handleBatchBlock(){
- const from=$('batchFrom').value,to=$('batchTo').value,note=combinedNote('batchReason','batchStaff','batchNote','batchMsg'),purpose=$('batchPurpose').value,full=$('batchFullDay').checked;if(!note)return;
+ const from=$('batchFrom').value,to=$('batchTo').value||from,note=closureMode||combinedNote('batchReason','batchStaff','batchNote','batchMsg'),purpose=$('batchPurpose').value,full=$('batchFullDay').checked;if(!note)return;
  const days=[...document.querySelectorAll('.batch-day:checked')].map(cb=>Number(cb.value));
  if(!from||!to)return showMsg('batchMsg','請選擇開始及結束日期。','error');
  if(to<from)return showMsg('batchMsg','結束日期不能早於開始日期。','error');
@@ -396,7 +397,7 @@ async function handleBatchBlock(){
   if(Array.isArray(json.conflictSlots)&&json.conflictSlots.length)text+=' 衝突：'+json.conflictSlots.slice(0,5).map(x=>typeof x==='string'?x:(x.startTime||JSON.stringify(x))).join('、')+(json.conflictSlots.length>5?'…':'');
   showMsg('batchMsg',text,'success',true);await loadBookings();
  }catch(e){showMsg('batchMsg',e.message||'網絡錯誤，請稍後再試。','error',true)}
- finally{btn.disabled=false;btn.textContent='執行批次扣起'}
+ finally{btn.disabled=false;btn.textContent=closureMode?'確認全日暫停開放':'執行批次扣起'}
 }
 /* ===== 匯出 ===== */
 function exportExcel(){
@@ -424,7 +425,7 @@ $('internalPrev').addEventListener('click',()=>changeInternalMonth(-1));$('inter
 $('internalDuration').addEventListener('change',renderInternalSlots);$('internalSubmitBtn').addEventListener('click',submitInternal);
 document.querySelectorAll('[data-closure-preset]').forEach(btn=>btn.addEventListener('click',()=>applyClosurePreset(btn.dataset.closurePreset)));
 document.querySelectorAll('[data-weekday-preset]').forEach(btn=>btn.addEventListener('click',()=>applyWeekdayPreset(Number(btn.dataset.weekdayPreset))));
-$('batchFullDay').addEventListener('change',syncBatchTimes);$('batchBtn').addEventListener('click',handleBatchBlock);$('exportBtn').addEventListener('click',exportExcel);
+$('batchFrom').addEventListener('change',()=>{if(closureMode)$('batchTo').value=$('batchFrom').value});$('batchFullDay').addEventListener('change',syncBatchTimes);$('batchBtn').addEventListener('click',handleBatchBlock);$('exportBtn').addEventListener('click',exportExcel);
 buildBatchDays();syncBatchTimes();
 const now=new Date();$('exportFrom').value=dateKey(new Date(now.getFullYear(),now.getMonth(),1));$('exportTo').value=dateKey(new Date(now.getFullYear(),now.getMonth()+1,0));
 authToken=readToken();if(authToken)enterAdmin();else showLogin();
