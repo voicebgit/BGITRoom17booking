@@ -69,7 +69,7 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
    <div><label for="filterFrom">開始日期</label><input type="date" id="filterFrom"></div>
    <div><label for="filterTo">結束日期</label><input type="date" id="filterTo"></div>
    <div><label for="filterSource">來源</label><select id="filterSource"><option value="">全部</option><option value="public">公眾</option><option value="internal">內部</option></select></div>
-   <div><label for="filterStatus">狀態</label><select id="filterStatus"><option value="active" selected>未取消（預設隱藏已取消）</option><option value="">全部（含已取消）</option><option value="confirmed">已確認</option><option value="checked_in">已到場（含預設到場）</option><option value="no_show">未到</option><option value="cancelled">已取消</option></select></div>
+   <div><label for="filterStatus">狀態</label><select id="filterStatus"><option value="active" selected>未取消（預設隱藏已取消）</option><option value="">全部（含已取消）</option><option value="confirmed">已預約／使用中</option><option value="checked_in">已使用</option><option value="no_show">未到場</option><option value="cancelled">已取消</option></select></div>
   </div>
   <div class="actions" style="margin-bottom:14px"><button class="btn" type="button" id="clearFilterBtn">清除篩選</button></div>
   <div class="table-wrap"><table><thead><tr><th>編號</th><th>狀態</th><th>日期時間</th><th>會員／備註</th><th>人數・用途</th><th>來源</th><th>操作</th></tr></thead><tbody id="bookingBody"><tr><td colspan="7" class="loading">載入中...</td></tr></tbody></table></div>
@@ -175,7 +175,7 @@ function normSource(v){const s=String(v??'').trim().toLowerCase();if(s==='public
 function normStatus(v){const s=String(v??'').trim().toLowerCase();return s||'confirmed'}
 function purposeText(v){const p=String(v??'').trim();if(p==='party_room'||p.toLowerCase()==='party room')return'Party Room';if(p.toLowerCase()==='band')return'Band';if(p==='activity'||p==='活動')return'活動';return p||'未填寫'}
 function isDefaultArrived(b){return normStatus(b.status)==='confirmed'&&endOf(b)<=new Date()}
-function statusText(s,b){if(s==='confirmed'&&b&&isDefaultArrived(b))return'預設到場';return{confirmed:'已確認',checked_in:'已到場',no_show:'未到',cancelled:'已取消'}[s]||s}
+function statusText(s,b){const now=new Date();if(s==='confirmed'&&b)return endOf(b)<=now?'已使用':startOf(b)<=now?'使用中':'已預約';if(s==='checked_in'&&b&&endOf(b)<=now)return'已使用';return{confirmed:'已預約',checked_in:'已到場',no_show:'未到場',cancelled:'已取消'}[s]||s}
 function combinedNote(reasonId,staffId,detailId,msgId){const reason=$(reasonId).value,staff=$(staffId).value.trim(),detail=$(detailId).value.trim();if(!reason){$(reasonId).focus();showMsg(msgId,'請選擇活動／原因。','error');return ''}if(!staff){$(staffId).focus();showMsg(msgId,'請填同事名，方便統計同跟進。','error');return ''}localStorage.setItem('partyRoomStaffName',staff);return reason+(detail?'：'+detail:'')+'-'+staff}
 function syncPurpose(reasonId,purposeId){const opt=$(reasonId).selectedOptions[0];if(opt&&opt.dataset.purpose)$(purposeId).value=opt.dataset.purpose}
 function restoreStaffName(){const staff=localStorage.getItem('partyRoomStaffName')||'';if(staff){$('internalStaff').value=staff;$('batchStaff').value=staff}}
@@ -229,16 +229,15 @@ function renderTable(){
  if(!rows.length){tbody.innerHTML='<tr><td colspan="7" class="loading">所選條件下沒有預約記錄。</td></tr>';return}
  tbody.innerHTML=rows.map(b=>{
   const s=startOf(b),e=endOf(b),status=normStatus(b.status),source=normSource(b.source);
-  const timeBadge=e<=now?'<span class="badge b-time">已結束</span>':s<=now?'<span class="badge b-time">進行中</span>':'<span class="badge b-time">即將到來</span>';
   const dateStr=pad(s.getDate())+'/'+pad(s.getMonth()+1)+'/'+s.getFullYear()+'（'+'日一二三四五六'[s.getDay()]+'）';
   const timeStr=s.toLocaleTimeString('zh-HK',{hour:'2-digit',minute:'2-digit',hour12:false})+' - '+e.toLocaleTimeString('zh-HK',{hour:'2-digit',minute:'2-digit',hour12:false});
   const party=(b.partySize===''||b.partySize==null)?'—':esc(b.partySize);
   let actions='';
   if(status==='cancelled')actions='<button class="btn btn-sm" data-action="confirmed">恢復</button><button class="btn btn-sm btn-danger" data-delete-permanent="1">徹底刪除</button>';
-  else if(status==='confirmed')actions='<button class="btn btn-sm" data-action="no_show">未到</button><button class="btn btn-sm btn-danger" data-action="cancelled">取消</button>';else if(status==='no_show')actions='<button class="btn btn-sm" data-action="confirmed">改回預設到場</button><button class="btn btn-sm btn-danger" data-action="cancelled">取消</button>';else actions='<button class="btn btn-sm" data-action="confirmed">恢復確認</button><button class="btn btn-sm btn-danger" data-action="cancelled">取消</button>';
+  else if(status==='confirmed')actions='<button class="btn btn-sm" data-action="no_show">標記未到場</button><button class="btn btn-sm btn-danger" data-action="cancelled">取消</button>';else if(status==='no_show')actions='<button class="btn btn-sm" data-action="confirmed">撤銷未到場</button><button class="btn btn-sm btn-danger" data-action="cancelled">取消</button>';else actions='<button class="btn btn-sm" data-action="confirmed">恢復預約</button><button class="btn btn-sm btn-danger" data-action="cancelled">取消</button>';
   return '<tr class="'+(status==='cancelled'?'cancelled':'')+'" data-code="'+esc(b.bookingCode||'')+'" data-start="'+esc(b.startTime)+'">'
   +'<td data-label="編號"><span class="code">'+esc(b.bookingCode||'—')+'</span></td>'
-  +'<td data-label="狀態"><div class="status-badges"><span class="badge b-'+esc(status.replace('_',''))+'">'+esc(statusText(status,b))+'</span>'+timeBadge+'</div></td>'
+  +'<td data-label="狀態"><div class="status-badges"><span class="badge b-'+esc(status.replace('_',''))+'">'+esc(statusText(status,b))+'</span></div>'</td>'
   +'<td data-label="日期時間"><span class="datetime">'+esc(dateStr)+'<small>'+esc(timeStr)+'</small></span></td>'
   +'<td data-label="會員／備註" class="member-cell"><strong>'+esc(b.memberId||'—')+'</strong></td>'
   +'<td data-label="人數・用途">'+party+' 人・'+esc(purposeText(b.purpose))+'</td>'
@@ -302,7 +301,7 @@ function computeStats(rows){
 function renderStats(){
  const scope=statsScope(),rows=scope.rows,s=computeStats(rows),eff=s.effectiveRows;
  $('statsFrom').disabled=scope.mode!=='custom';$('statsTo').disabled=scope.mode!=='custom';
- $('statsNote').textContent='口徑：按預約開始日期篩選；舊資料狀態空白當「已確認」；已結束而冇標記嘅預約預設到場，只有特意撳「未到」先計未到；性質／用途／時數只計未取消預約；排行榜同未出現會員只計公眾會員，內部備註唔當會員。'+(scope.from?' 範圍：'+scope.from+' 至 '+(scope.to||'不限')+'。':' 範圍：全部。');
+ $('statsNote').textContent='口徑：按預約開始日期篩選；舊資料狀態空白當正常預約；已結束而冇標記嘅預約當「已使用」，只有特意標記「未到場」先計未到場；性質／用途／時數只計未取消預約；排行榜同未出現會員只計公眾會員，內部備註唔當會員。'+(scope.from?' 範圍：'+scope.from+' 至 '+(scope.to||'不限')+'。':' 範圍：全部。');
  const allMembers=new Map();
  allBookings.filter(b=>normSource(b.source)==='public'&&String(b.memberId??'').trim()).forEach(b=>{const id=String(b.memberId).trim();if(!allMembers.has(id)||startOf(b)>allMembers.get(id))allMembers.set(id,startOf(b))});
  const present=new Set(eff.filter(b=>normSource(b.source)==='public'&&String(b.memberId??'').trim()).map(b=>String(b.memberId).trim()));
@@ -313,7 +312,7 @@ function renderStats(){
  $('statsCards').innerHTML=cards.map(c=>'<div class="stat"><span>'+esc(c[0])+'</span><strong>'+esc(c[1])+'</strong><small>'+esc(c[2])+'</small></div>').join('');
  bars('sourceBars',countBy(eff,b=>({public:'公眾預約',internal:'內部扣起',other:'其他／未分類'}[normSource(b.source)])));
  bars('purposeBars',countBy(eff,b=>purposeText(b.purpose)));
- bars('attendanceBars',[['已確認（未完結）',rows.filter(b=>normStatus(b.status)==='confirmed'&&!isDefaultArrived(b)).length],['已到場（含預設）',s.checked],['未到',s.noShow],['已取消',s.cancelled]]);
+ bars('attendanceBars',[['已預約／使用中',rows.filter(b=>normStatus(b.status)==='confirmed'&&!isDefaultArrived(b)).length],['已使用',s.checked],['未到場',s.noShow],['已取消',s.cancelled]]);
  $('absentTitle').textContent='範圍內未出現會員（'+absent.length+' 位）';
  $('absentList').innerHTML=absent.length?absent.map(([id,latest])=>'<span class="absent-chip"><strong>'+esc(id)+'</strong> <small>最近 '+esc(dateKey(latest))+'</small></span>').join(''):'<p class="hint">呢個範圍內所有歷史會員都有出現。</p>';
  const ranking=memberRanking(rows).filter(r=>r.count>0);
