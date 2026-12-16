@@ -101,6 +101,16 @@ label{display:block;font-weight:750;margin-bottom:6px}input,select{width:100%;mi
    <button class="btn btn-sm" type="button" data-preset="weekend">星期六至日</button>
    <button class="btn btn-sm" type="button" data-preset="allFull">星期二至日全日</button>
   </div>
+  <div class="preset-row" aria-label="逢星期快速選擇">
+   <button class="btn btn-sm" type="button" data-weekday-preset="1">逢星期一</button>
+   <button class="btn btn-sm" type="button" data-weekday-preset="2">逢星期二</button>
+   <button class="btn btn-sm" type="button" data-weekday-preset="3">逢星期三</button>
+   <button class="btn btn-sm" type="button" data-weekday-preset="4">逢星期四</button>
+   <button class="btn btn-sm" type="button" data-weekday-preset="5">逢星期五</button>
+   <button class="btn btn-sm" type="button" data-weekday-preset="6">逢星期六</button>
+   <button class="btn btn-sm" type="button" data-weekday-preset="0">逢星期日</button>
+  </div>
+  <p class="hint">快速選擇：先撳逢星期幾，再揀日期範圍同每日時間；全日或超過 2 小時會自動拆成每段最多 2 小時扣起。</p>
   <div class="row">
    <div><label for="batchFrom">開始日期</label><input type="date" id="batchFrom"></div>
    <div><label for="batchTo">結束日期</label><input type="date" id="batchTo"></div>
@@ -336,7 +346,14 @@ function applyPreset(name){
  if(name==='weekday'){setBatchDays([2,3,4,5]);$('batchFullDay').checked=false;$('batchStartTime').value='14:00';$('batchEndTime').value='22:00'}
  if(name==='weekend'){setBatchDays([6,0]);$('batchFullDay').checked=true}
  if(name==='allFull'){setBatchDays([2,3,4,5,6,0]);$('batchFullDay').checked=true}
- syncBatchTimes();
+ syncBatchTimes();showMsg('batchMsg','已套用快速選擇，請揀開始／結束日期，再檢查每日時間同備註。');$('batchFrom').focus();
+}
+function applyWeekdayPreset(day){
+ const labels={0:'星期日',1:'星期一',2:'星期二',3:'星期三',4:'星期四',5:'星期五',6:'星期六'};
+ if(day===1){alert('星期一本身唔開放預約，唔需要批次扣起。');showMsg('batchMsg','星期一本身唔開放，唔需要扣起。','error');return}
+ setBatchDays([day]);$('batchFullDay').checked=false;
+ $('batchStartTime').value=pad(HOURS_BY_DAY[day].start)+':00';$('batchEndTime').value=pad(HOURS_BY_DAY[day].end)+':00';
+ syncBatchTimes();showMsg('batchMsg','已選逢'+labels[day]+'，請揀日期範圍，再按需要改每日時間。');$('batchFrom').focus();
 }
 function syncBatchTimes(){const full=$('batchFullDay').checked;$('batchStartTime').disabled=full;$('batchEndTime').disabled=full}
 async function handleBatchBlock(){
@@ -350,9 +367,12 @@ async function handleBatchBlock(){
  for(let d=new Date(from+'T00:00:00');dateKey(d)<=to;d.setDate(d.getDate()+1)){
   const dow=d.getDay();if(!days.includes(dow))continue;const key=dateKey(d);
   const startText=full?pad(HOURS_BY_DAY[dow].start)+':00':$('batchStartTime').value,endText=full?pad(HOURS_BY_DAY[dow].end)+':00':$('batchEndTime').value;
-  const startTime=new Date(key+'T'+startText+':00+08:00').toISOString(),endTime=new Date(key+'T'+endText+':00+08:00').toISOString();
-  if(new Date(endTime)<=new Date()){skippedPast++;continue}
-  slots.push({startTime,endTime,memberId:note,purpose,partySize:1});
+  let cursor=new Date(key+'T'+startText+':00+08:00');const rangeEnd=new Date(key+'T'+endText+':00+08:00');
+  while(cursor<rangeEnd){
+   const chunkEnd=new Date(Math.min(cursor.getTime()+2*60*60*1000,rangeEnd.getTime()));
+   if(chunkEnd<=new Date()){skippedPast++}else{slots.push({startTime:cursor.toISOString(),endTime:chunkEnd.toISOString(),memberId:note,purpose,partySize:1})}
+   cursor=chunkEnd;
+  }
  }
  if(!slots.length)return showMsg('batchMsg','指定範圍內沒有可扣起嘅未來時段。','error');
  if(!confirm('即將批次扣起共 '+slots.length+' 個時段'+(skippedPast?'（已略過 '+skippedPast+' 個過去時段）':'')+'，是否確認執行？'))return;
@@ -391,6 +411,7 @@ document.querySelectorAll('[data-rank-sort]').forEach(btn=>btn.addEventListener(
 $('internalPrev').addEventListener('click',()=>changeInternalMonth(-1));$('internalNext').addEventListener('click',()=>changeInternalMonth(1));
 $('internalDuration').addEventListener('change',renderInternalSlots);$('internalSubmitBtn').addEventListener('click',submitInternal);
 document.querySelectorAll('[data-preset]').forEach(btn=>btn.addEventListener('click',()=>applyPreset(btn.dataset.preset)));
+document.querySelectorAll('[data-weekday-preset]').forEach(btn=>btn.addEventListener('click',()=>applyWeekdayPreset(Number(btn.dataset.weekdayPreset))));
 $('batchFullDay').addEventListener('change',syncBatchTimes);$('batchBtn').addEventListener('click',handleBatchBlock);$('exportBtn').addEventListener('click',exportExcel);
 buildBatchDays();syncBatchTimes();
 const now=new Date();$('exportFrom').value=dateKey(new Date(now.getFullYear(),now.getMonth(),1));$('exportTo').value=dateKey(new Date(now.getFullYear(),now.getMonth()+1,0));
