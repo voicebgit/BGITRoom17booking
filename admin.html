@@ -176,6 +176,7 @@ td:nth-child(7){grid-column:1/-1;grid-row:5;margin-top:7px}
   </div>
   <p class="hint" id="statsNote"></p>
   <div class="stats-grid" id="statsCards"></div><div class="mini" style="margin-bottom:14px"><h3 id="newMemberTitle">新會員達 3 次</h3><p class="hint">第一次預約喺所選範圍內、而且範圍內已用滿 3 次或以上嘅公眾會員。撳會員號碼可睇返佢所有預約日期時間。</p><div class="absent-list" id="newMemberList"></div><div class="member-detail" id="newMemberDetail" hidden></div></div>
+  <div class="mini" style="margin-bottom:14px"><h3 id="internalStatsTitle">內部使用（跟進參加名單）</h3><p class="hint">內部扣起冇完整參加者人次，呢度按所選日期範圍列出每場內部使用，方便之後問返負責同事拎參加名單。連續時段已合併做一場；唔包紅日／維護暫停同已取消。</p><div class="row" style="margin-bottom:10px"><div><label for="internalStaffFilter">負責同事</label><select id="internalStaffFilter"><option value="">全部同事</option></select></div><div style="align-self:end"><button class="btn btn-green" id="copyInternalBtn" type="button">複製跟進清單</button></div></div><p class="hint" id="internalStatsSummary"></p><div id="internalStatsList"></div></div>
   <div class="stats-cols">
    <div class="mini"><h3>預約性質（未取消）</h3><div id="sourceBars"></div></div>
    <div class="mini"><h3>用途分佈（未取消）</h3><div id="purposeBars"></div></div>
@@ -201,7 +202,7 @@ td:nth-child(7){grid-column:1/-1;grid-row:5;margin-top:7px}
 const WORKER_URL='https://room17booking.voicebgit.workers.dev/';
 const HOURS_BY_DAY={2:{start:14,end:22},3:{start:14,end:22},4:{start:14,end:22},5:{start:14,end:22},6:{start:11,end:22},0:{start:11,end:18}};
 const TOKEN_KEY='partyRoomAdminToken',EXP_KEY='partyRoomAdminExpiresAt';
-let allBookings=[],authToken='',internalYear,internalMonth,internalSelectedDate=null,internalSelectedStart=null,rankSort={key:'count',dir:-1},closureMode='',listMode='future';
+let allBookings=[],authToken='',internalSessions=[],internalYear,internalMonth,internalSelectedDate=null,internalSelectedStart=null,rankSort={key:'count',dir:-1},closureMode='',listMode='future';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const apiUrl=path=>new URL(path,WORKER_URL).toString();
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
@@ -344,6 +345,32 @@ function computeStats(rows){
  month:allBookings.filter(b=>dateKey(startOf(b)).startsWith(monthPrefix)&&normStatus(b.status)!=='cancelled').length,
  checked,noShow,cancelled,noShowRate:(checked+noShow)?noShow/(checked+noShow)*100:null,partyTotal,partyAvg:partyRows.length?partyTotal/partyRows.length:null,partySample:partyRows.length,effectiveRows:effective};
 }
+function parseInternalNote(b){const note=String(b.memberId??'').trim();const i=note.lastIndexOf('-');return i>0?{reason:note.slice(0,i),staff:note.slice(i+1)}:{reason:note||'（未填原因）',staff:'（未填同事）'}}
+function buildInternalSessions(eff){
+ const rows=eff.filter(b=>normSource(b.source)==='internal'&&!isClosure(b)).slice().sort((a,b)=>startOf(a)-startOf(b));
+ const sessions=[];
+ rows.forEach(b=>{const {reason,staff}=parseInternalNote(b);const last=sessions[sessions.length-1];
+  if(last&&last.reason===reason&&last.staff===staff&&last.purpose===purposeText(b.purpose)&&last.end.getTime()===startOf(b).getTime()){last.end=endOf(b);last.hours+=hoursOf(b)}
+  else sessions.push({start:startOf(b),end:endOf(b),reason,staff,purpose:purposeText(b.purpose),hours:hoursOf(b),partySize:(b.partySize!==''&&b.partySize!=null&&Number.isFinite(Number(b.partySize)))?Number(b.partySize):null})});
+ return sessions;
+}
+function internalSessionText(x){const wd='日一二三四五六'[x.start.getDay()];return dateKey(x.start)+'（星期'+wd+'） '+pad(x.start.getHours())+':00–'+pad(x.end.getHours())+':00｜'+x.reason+'｜負責：'+x.staff+'｜'+x.purpose+(x.partySize!=null?'｜'+x.partySize+' 人':'｜人數未填，待跟進名單')}
+function renderInternalStats(eff){
+ internalSessions=buildInternalSessions(eff);
+ const staffNames=[...new Set(internalSessions.map(x=>x.staff))].sort();
+ const sel=$('internalStaffFilter'),prev=sel.value;
+ sel.innerHTML='<option value="">全部同事</option>'+staffNames.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+ sel.value=staffNames.includes(prev)?prev:'';
+ renderInternalList();
+}
+function renderInternalList(){
+ const staff=$('internalStaffFilter').value;
+ const list=internalSessions.filter(x=>!staff||x.staff===staff);
+ const hours=list.reduce((s,x)=>s+x.hours,0);
+ $('internalStatsTitle').textContent='內部使用（跟進參加名單）';
+ $('internalStatsSummary').textContent=list.length?('共 '+list.length+' 場・'+hours.toFixed(0)+' 小時'+(staff?'・負責同事：'+staff:'・涉及 '+new Set(list.map(x=>x.staff)).size+' 位同事')):'呢個範圍內冇內部使用紀錄。';
+ $('internalStatsList').innerHTML=list.length?list.map(x=>'<div class="bar-row" style="grid-template-columns:1fr"><span>'+esc(internalSessionText(x))+'</span></div>').join(''):'';
+}
 function renderStats(){
  const scope=statsScope(),rows=scope.rows,s=computeStats(rows),eff=s.effectiveRows;
  $('statsFrom').disabled=scope.mode!=='custom';$('statsTo').disabled=scope.mode!=='custom';
@@ -361,6 +388,7 @@ function renderStats(){
  const newKpi=[...rangeCount.entries()].filter(([id,count])=>count>=3&&(!scope.from||firstSeen.get(id)>=scope.from)&&(!scope.to||firstSeen.get(id)<=scope.to)).sort((a,b)=>b[1]-a[1]);
  const cards=[['預約次數',s.effective,'公眾 '+pubCount+'・內部 '+intCount+(s.cancelled?'・已取消 '+s.cancelled:'')],['使用量',s.hours.toFixed(0)+' 小時',s.partyTotal+' 人次'+(s.partyAvg==null?'':'・平均 '+s.partyAvg.toFixed(1)+' 人／次')],['會員出現',present.size+' 位','未出現 '+absent.length+' 位（名單喺下面）'],['新會員達 3 次',newKpi.length+' 位','KPI：新會員用滿 3 次']];
  $('statsCards').innerHTML=cards.map(c=>'<div class="stat"><span>'+esc(c[0])+'</span><strong>'+esc(c[1])+'</strong><small>'+esc(c[2])+'</small></div>').join('');
+ renderInternalStats(eff);
  $('newMemberTitle').textContent='新會員達 3 次（'+newKpi.length+' 位）';$('newMemberList').innerHTML=newKpi.length?newKpi.map(([id,count])=>'<button type="button" class="absent-chip" data-member-detail="newMemberDetail" data-member="'+esc(id)+'"><strong>'+esc(id)+'</strong> <small>'+count+' 次</small></button>').join(''):'<p class="hint">呢段日期未有新會員用滿 3 次。</p>';
  bars('sourceBars',countBy(eff,b=>({public:'公眾預約',internal:'內部扣起',other:'其他／未分類'}[normSource(b.source)])));
  bars('purposeBars',countBy(eff,b=>purposeText(b.purpose)));
@@ -494,6 +522,8 @@ $('clearFilterBtn').addEventListener('click',()=>{$('searchText').value='';setLi
 $('refreshBtn').addEventListener('click',loadBookings);
 ['statsRange','statsFrom','statsTo','rankSearch'].forEach(id=>$(id).addEventListener('input',renderStats));
 document.querySelectorAll('[data-rank-sort]').forEach(btn=>btn.addEventListener('click',()=>{const key=btn.dataset.rankSort;if(rankSort.key===key)rankSort.dir*=-1;else rankSort={key,dir:-1};renderStats()}));
+$('internalStaffFilter').addEventListener('change',renderInternalList);
+$('copyInternalBtn').addEventListener('click',async()=>{const staff=$('internalStaffFilter').value;const list=internalSessions.filter(x=>!staff||x.staff===staff);if(!list.length)return;const text='Party Room 內部使用跟進清單'+(staff?'（負責：'+staff+'）':'')+'\n'+list.map(internalSessionText).join('\n');try{await navigator.clipboard.writeText(text);$('copyInternalBtn').textContent='已複製 ✓';setTimeout(()=>$('copyInternalBtn').textContent='複製跟進清單',2000)}catch(e){prompt('複製以下清單：',text)}});
 $('internalPrev').addEventListener('click',()=>changeInternalMonth(-1));$('internalNext').addEventListener('click',()=>changeInternalMonth(1));
 $('internalDuration').addEventListener('change',renderInternalSlots);$('internalSubmitBtn').addEventListener('click',submitInternal);
 document.querySelectorAll('[data-closure-preset]').forEach(btn=>btn.addEventListener('click',()=>applyClosurePreset(btn.dataset.closurePreset)));
