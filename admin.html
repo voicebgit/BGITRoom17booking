@@ -113,7 +113,7 @@ td:nth-child(7){grid-column:1/-1;grid-row:5;margin-top:7px}
    <div class="row">
     <div><label for="internalDuration">使用時數</label><select id="internalDuration"><option value="1">1 小時</option><option value="2" selected>2 小時</option></select></div>
     <div><label for="internalPurpose">使用用途 *</label><select id="internalPurpose"><option value="">請選擇用途</option><option value="party_room">Party Room</option><option value="band">Band</option><option value="activity">活動</option></select></div>
-    <div><label for="internalReason">活動／原因 *</label><select id="internalReason"><option value="">請選擇</option><option data-purpose="activity">活動</option><option data-purpose="activity">見青年</option><option data-purpose="party_room">幫青年預約 Party Room</option><option data-purpose="band">幫青年預約 Band</option><option data-purpose="activity">紅日暫停開放</option><option data-purpose="activity">維護停開</option><option>其他</option></select></div><div><label for="internalStaff">同事名 *</label><input type="text" id="internalStaff" placeholder="例：Danny"></div><div><label for="internalNote">活動名稱／補充（可選）</label><input type="text" id="internalNote" placeholder="例：不無聊的星期天"></div>
+    <div><label for="internalReason">活動／原因 *</label><select id="internalReason"><option value="">請選擇</option><option data-purpose="activity">活動</option><option data-purpose="activity">見青年</option><option data-purpose="party_room">幫青年預約 Party Room</option><option data-purpose="band">幫青年預約 Band</option><option data-purpose="activity">紅日暫停開放</option><option data-purpose="activity">維護停開</option><option>其他</option></select></div><div><label for="internalStaff">同事名 *</label><select id="internalStaff"><option value="">請選擇同事</option><option>Danny</option><option>GIGI</option><option>Lim</option><option>MAN</option><option>香</option><option>淑閒</option></select></div><div><label for="internalNote">活動名稱／補充（可選）</label><input type="text" id="internalNote" placeholder="例：不無聊的星期天"></div>
    </div>
    <div class="slot-grid" id="internalSlots"></div>
    <button class="btn btn-accent" id="internalSubmitBtn" type="button" hidden style="margin-top:14px">確認扣起此時段</button>
@@ -150,7 +150,7 @@ td:nth-child(7){grid-column:1/-1;grid-row:5;margin-top:7px}
   </div>
   <div class="row">
    <div><label for="batchReason">活動／原因 *</label><select id="batchReason"><option value="">請選擇</option><option data-purpose="activity">活動</option><option data-purpose="activity">見青年</option><option data-purpose="party_room">幫青年預約 Party Room</option><option data-purpose="band">幫青年預約 Band</option><option data-purpose="activity">紅日暫停開放</option><option data-purpose="activity">維護停開</option><option>其他</option></select></div>
-   <div><label for="batchStaff">同事名 *</label><input type="text" id="batchStaff" placeholder="例：Danny"></div>
+   <div><label for="batchStaff">同事名 *</label><select id="batchStaff"><option value="">請選擇同事</option><option>Danny</option><option>GIGI</option><option>Lim</option><option>MAN</option><option>香</option><option>淑閒</option></select></div>
    <div><label for="batchNote">活動名稱／補充（可選）</label><input type="text" id="batchNote" placeholder="例：不無聊的星期天"></div>
   </div>
   <p class="hint">系統會統一儲存為「活動／原因-同事名」，有補充時為「活動／原因：補充-同事名」，方便統計。</p>
@@ -215,7 +215,7 @@ function purposeText(v){const p=String(v??'').trim();if(p==='party_room'||p.toLo
 function isClosure(b){const n=String(b.memberId??'');return n.startsWith('紅日暫停開放')||n.startsWith('維護停開')}
 function isDefaultArrived(b){return normStatus(b.status)==='confirmed'&&endOf(b)<=new Date()}
 function statusText(s,b){const now=new Date();if(s==='confirmed'&&b)return endOf(b)<=now?'已使用':startOf(b)<=now?'使用中':'已預約';if(s==='checked_in'&&b&&endOf(b)<=now)return'已使用';return{confirmed:'已預約',checked_in:'已到場',no_show:'未到場',cancelled:'已取消'}[s]||s}
-function combinedNote(reasonId,staffId,detailId,msgId){const reason=$(reasonId).value,staff=$(staffId).value.trim(),detail=$(detailId).value.trim();if(!reason){$(reasonId).focus();showMsg(msgId,'請選擇活動／原因。','error');return ''}if(!staff){$(staffId).focus();showMsg(msgId,'請填同事名，方便統計同跟進。','error');return ''}localStorage.setItem('partyRoomStaffName',staff);return reason+(detail?'：'+detail:'')+'-'+staff}
+function combinedNote(reasonId,staffId,detailId,msgId){const reason=$(reasonId).value,staff=$(staffId).value.trim(),detail=$(detailId).value.trim();if(!reason){$(reasonId).focus();showMsg(msgId,'請選擇活動／原因。','error');return ''}if(!staff){$(staffId).focus();showMsg(msgId,'請選擇同事名，方便統計同跟進。','error');return ''}localStorage.setItem('partyRoomStaffName',staff);return reason+(detail?'：'+detail:'')+'-'+staff}
 function syncPurpose(reasonId,purposeId){const opt=$(reasonId).selectedOptions[0];if(opt&&opt.dataset.purpose)$(purposeId).value=opt.dataset.purpose}
 function restoreStaffName(){const staff=localStorage.getItem('partyRoomStaffName')||'';if(staff){$('internalStaff').value=staff;$('batchStaff').value=staff}}
 function showMsg(id,text,type='success',sticky=false){const el=$(id);el.textContent=text;el.className='msg '+type;if(!sticky)setTimeout(()=>{if(el.textContent===text)el.className='msg'},4500)}
