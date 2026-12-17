@@ -345,19 +345,20 @@ function computeStats(rows){
  month:allBookings.filter(b=>dateKey(startOf(b)).startsWith(monthPrefix)&&normStatus(b.status)!=='cancelled').length,
  checked,noShow,cancelled,noShowRate:(checked+noShow)?noShow/(checked+noShow)*100:null,partyTotal,partyAvg:partyRows.length?partyTotal/partyRows.length:null,partySample:partyRows.length,effectiveRows:effective};
 }
-function parseInternalNote(b){const note=String(b.memberId??'').trim();const i=note.lastIndexOf('-');return i>0?{reason:note.slice(0,i),staff:note.slice(i+1)}:{reason:note||'（未填原因）',staff:'（未填同事）'}}
+const KNOWN_STAFF=['Danny','GIGI','Lim','MAN','香','淑閒'];
+function parseInternalNote(b){const note=String(b.memberId??'').trim();const i=note.lastIndexOf('-');if(i<=0)return{reason:note||'（未填原因）',staff:'（未填同事）',staffList:[]};const raw=note.slice(i+1).trim();const list=raw.split('/').map(x=>x.trim()).filter(x=>KNOWN_STAFF.includes(x));return{reason:note.slice(0,i),staff:list.length?list.join('/'):'（未填同事）',staffList:list}}
 function buildInternalSessions(eff){
  const rows=eff.filter(b=>normSource(b.source)==='internal'&&!isClosure(b)).slice().sort((a,b)=>startOf(a)-startOf(b));
  const sessions=[];
- rows.forEach(b=>{const {reason,staff}=parseInternalNote(b);const last=sessions[sessions.length-1];
+ rows.forEach(b=>{const {reason,staff,staffList}=parseInternalNote(b);const last=sessions[sessions.length-1];
   if(last&&last.reason===reason&&last.staff===staff&&last.purpose===purposeText(b.purpose)&&last.end.getTime()===startOf(b).getTime()){last.end=endOf(b);last.hours+=hoursOf(b)}
-  else sessions.push({start:startOf(b),end:endOf(b),reason,staff,purpose:purposeText(b.purpose),hours:hoursOf(b),partySize:(b.partySize!==''&&b.partySize!=null&&Number.isFinite(Number(b.partySize)))?Number(b.partySize):null})});
+  else sessions.push({start:startOf(b),end:endOf(b),reason,staff,staffList,purpose:purposeText(b.purpose),hours:hoursOf(b),partySize:(b.partySize!==''&&b.partySize!=null&&Number.isFinite(Number(b.partySize)))?Number(b.partySize):null})});
  return sessions;
 }
 function internalSessionText(x){const wd='日一二三四五六'[x.start.getDay()];return dateKey(x.start)+'（星期'+wd+'） '+pad(x.start.getHours())+':00–'+pad(x.end.getHours())+':00｜'+x.reason+'｜負責：'+x.staff+'｜'+x.purpose+(x.partySize!=null?'｜'+x.partySize+' 人':'｜人數未填，待跟進名單')}
 function renderInternalStats(eff){
  internalSessions=buildInternalSessions(eff);
- const staffNames=[...new Set(internalSessions.map(x=>x.staff))].sort();
+ const staffNames=KNOWN_STAFF.filter(n=>internalSessions.some(x=>x.staffList.includes(n)));if(internalSessions.some(x=>!x.staffList.length))staffNames.push('（未填同事）');
  const sel=$('internalStaffFilter'),prev=sel.value;
  sel.innerHTML='<option value="">全部同事</option>'+staffNames.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
  sel.value=staffNames.includes(prev)?prev:'';
@@ -365,10 +366,10 @@ function renderInternalStats(eff){
 }
 function renderInternalList(){
  const staff=$('internalStaffFilter').value;
- const list=internalSessions.filter(x=>!staff||x.staff===staff);
+ const list=internalSessions.filter(x=>!staff||(staff==='（未填同事）'?!x.staffList.length:x.staffList.includes(staff)));
  const hours=list.reduce((s,x)=>s+x.hours,0);
  $('internalStatsTitle').textContent='內部使用（跟進參加名單）';
- $('internalStatsSummary').textContent=list.length?('共 '+list.length+' 場・'+hours.toFixed(0)+' 小時'+(staff?'・負責同事：'+staff:'・涉及 '+new Set(list.map(x=>x.staff)).size+' 位同事')):'呢個範圍內冇內部使用紀錄。';
+ $('internalStatsSummary').textContent=list.length?('共 '+list.length+' 場・'+hours.toFixed(0)+' 小時'+(staff?'・負責同事：'+staff:'・涉及 '+new Set(list.flatMap(x=>x.staffList)).size+' 位同事')):'呢個範圍內冇內部使用紀錄。';
  $('internalStatsList').innerHTML=list.length?list.map(x=>'<div class="bar-row" style="grid-template-columns:1fr"><span>'+esc(internalSessionText(x))+'</span></div>').join(''):'';
 }
 function renderStats(){
@@ -523,7 +524,7 @@ $('refreshBtn').addEventListener('click',loadBookings);
 ['statsRange','statsFrom','statsTo','rankSearch'].forEach(id=>$(id).addEventListener('input',renderStats));
 document.querySelectorAll('[data-rank-sort]').forEach(btn=>btn.addEventListener('click',()=>{const key=btn.dataset.rankSort;if(rankSort.key===key)rankSort.dir*=-1;else rankSort={key,dir:-1};renderStats()}));
 $('internalStaffFilter').addEventListener('change',renderInternalList);
-$('copyInternalBtn').addEventListener('click',async()=>{const staff=$('internalStaffFilter').value;const list=internalSessions.filter(x=>!staff||x.staff===staff);if(!list.length)return;const text='Party Room 內部使用跟進清單'+(staff?'（負責：'+staff+'）':'')+'\n'+list.map(internalSessionText).join('\n');try{await navigator.clipboard.writeText(text);$('copyInternalBtn').textContent='已複製 ✓';setTimeout(()=>$('copyInternalBtn').textContent='複製跟進清單',2000)}catch(e){prompt('複製以下清單：',text)}});
+$('copyInternalBtn').addEventListener('click',async()=>{const staff=$('internalStaffFilter').value;const list=internalSessions.filter(x=>!staff||(staff==='（未填同事）'?!x.staffList.length:x.staffList.includes(staff)));if(!list.length)return;const text='Party Room 內部使用跟進清單'+(staff?'（負責：'+staff+'）':'')+'\n'+list.map(internalSessionText).join('\n');try{await navigator.clipboard.writeText(text);$('copyInternalBtn').textContent='已複製 ✓';setTimeout(()=>$('copyInternalBtn').textContent='複製跟進清單',2000)}catch(e){prompt('複製以下清單：',text)}});
 $('internalPrev').addEventListener('click',()=>changeInternalMonth(-1));$('internalNext').addEventListener('click',()=>changeInternalMonth(1));
 $('internalDuration').addEventListener('change',renderInternalSlots);$('internalSubmitBtn').addEventListener('click',submitInternal);
 document.querySelectorAll('[data-closure-preset]').forEach(btn=>btn.addEventListener('click',()=>applyClosurePreset(btn.dataset.closurePreset)));
