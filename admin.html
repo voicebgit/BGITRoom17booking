@@ -65,6 +65,8 @@ td:nth-child(7){grid-column:1/-1;grid-row:5;margin-top:7px}
 .stats-cols{grid-template-columns:1fr;gap:9px}.mini{padding:11px}.bar-row{grid-template-columns:70px 1fr 38px;margin:5px 0}
 .absent-list{max-height:150px}
 }
+.invite-list{display:grid;gap:9px}.invite-item{border:1px solid var(--line);border-radius:13px;padding:12px 14px;background:#fbfdfc}.invite-item .invite-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}.invite-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.35rem;font-weight:900;letter-spacing:.14em;color:var(--brand)}.invite-meta{color:var(--muted);font-size:.86rem;margin-top:4px}.invite-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+@media(max-width:700px){.invite-item{padding:10px 11px}.invite-code{font-size:1.15rem}.invite-actions .btn{flex:1}}
 .mobile-nav{display:none}.collapse-box>summary{cursor:pointer;font-size:1.25rem;font-weight:800;color:var(--ink);list-style:none}.collapse-box>summary::-webkit-details-marker{display:none}.collapse-box>summary::after{content:" ＋";color:var(--brand)}.collapse-box[open]>summary::after{content:" －"}#rankDetails>summary{font-size:1.05rem;margin-top:18px}
 </style>
 </head>
@@ -81,7 +83,7 @@ td:nth-child(7){grid-column:1/-1;grid-row:5;margin-top:7px}
 </section>
 
 <main id="mainScreen">
- <nav class="mobile-nav" aria-label="管理功能"><a href="#secList">預約記錄</a><a href="#secInternal">內部扣起</a><a href="#secBatch">批次扣起</a><a href="#secExport">匯出</a><a href="#secStats">統計</a></nav>
+ <nav class="mobile-nav" aria-label="管理功能"><a href="#secList">預約記錄</a><a href="#secInternal">內部扣起</a><a href="#secBatch">批次扣起</a><a href="#secInvite">邀請碼</a><a href="#secExport">匯出</a><a href="#secStats">統計</a></nav>
  <section class="card" id="secList" aria-labelledby="listTitle">
   <h2 id="listTitle">預約記錄 <span id="bookingCount" class="tag-count"></span></h2>
   <div id="adminMsg" class="msg" role="alert"></div>
@@ -157,6 +159,20 @@ td:nth-child(7){grid-column:1/-1;grid-row:5;margin-top:7px}
   <button class="btn btn-primary" id="batchBtn" type="button">執行批次扣起</button>
  </section>
 
+ <section class="card" id="secInvite" aria-labelledby="inviteTitle">
+  <h2 id="inviteTitle">平日邀請碼 <span class="tag-count">星期二至四 14:00–22:00</span></h2>
+  <div id="inviteMsg" class="msg" role="alert"></div>
+  <p class="hint">生成邀請碼俾會員自己 book 平日，唔使同事逐次 mark。會員喺預約頁輸入邀請碼解鎖，再填返自己會員號碼預約；上限 3 次／6 小時照舊。綁定會員號碼可選填，填咗就只有該號碼可用。</p>
+  <div class="row">
+   <div><label for="inviteType">邀請碼類型</label><select id="inviteType"><option value="week">一星期不限次</option><option value="once">單次使用</option><option value="twice">2 次使用</option></select></div>
+   <div><label for="inviteValidDays">有效日數</label><select id="inviteValidDays"><option value="7" selected>7 日</option><option value="14">14 日</option><option value="30">30 日</option></select></div>
+   <div><label for="inviteBound">綁定會員號碼（選填）</label><input type="text" id="inviteBound" inputmode="numeric" autocomplete="off" placeholder="例：12345"></div>
+   <div><label for="inviteNote">備註（選填，俾邊個）</label><input type="text" id="inviteNote" autocomplete="off" placeholder="例：WhatsApp 社群"></div>
+  </div>
+  <div class="actions" style="margin-bottom:14px"><button class="btn btn-primary" id="inviteCreateBtn" type="button">生成邀請碼</button><button class="btn" id="inviteRefreshBtn" type="button">重新整理清單</button></div>
+  <div class="invite-list" id="inviteList"><p class="hint">載入中...</p></div>
+ </section>
+
  <section class="card" id="secExport" aria-labelledby="exportTitle">
   <h2 id="exportTitle">匯出預約記錄</h2>
   <div class="row">
@@ -202,7 +218,7 @@ td:nth-child(7){grid-column:1/-1;grid-row:5;margin-top:7px}
 const WORKER_URL='https://room17booking.voicebgit.workers.dev/';
 const HOURS_BY_DAY={2:{start:14,end:22},3:{start:14,end:22},4:{start:14,end:22},5:{start:14,end:22},6:{start:11,end:22},0:{start:11,end:18}};
 const TOKEN_KEY='partyRoomAdminToken',EXP_KEY='partyRoomAdminExpiresAt';
-let allBookings=[],authToken='',internalSessions=[],internalYear,internalMonth,internalSelectedDate=null,internalSelectedStart=null,rankSort={key:'count',dir:-1},closureMode='',listMode='future';
+let allBookings=[],inviteCodes=[],authToken='',internalSessions=[],internalYear,internalMonth,internalSelectedDate=null,internalSelectedStart=null,rankSort={key:'count',dir:-1},closureMode='',listMode='future';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const apiUrl=path=>new URL(path,WORKER_URL).toString();
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
@@ -235,7 +251,7 @@ async function doLogin(){
  finally{btn.disabled=false;btn.textContent='登入'}
 }
 function doLogout(){clearToken();allBookings=[];$('adminPassword').value='';showLogin()}
-function enterAdmin(){showMain();restoreStaffName();const now=new Date();internalYear=now.getFullYear();internalMonth=now.getMonth();setListMode('future',false);renderInternalCalendar();loadBookings()}
+function enterAdmin(){showMain();restoreStaffName();const now=new Date();internalYear=now.getFullYear();internalMonth=now.getMonth();setListMode('future',false);renderInternalCalendar();loadBookings();loadInviteCodes()}
 async function loadBookings(){
  $('bookingBody').innerHTML='<tr><td colspan="7" class="loading">載入中...</td></tr>';
  try{const{res,json}=await api('/admin/bookings');if(!res.ok||json.status!=='success'||!Array.isArray(json.data))throw new Error(json.message||'載入失敗');
@@ -491,6 +507,75 @@ async function handleBatchBlock(){
  }catch(e){showMsg('batchMsg',e.message||'網絡錯誤，請稍後再試。','error',true)}
  finally{btn.disabled=false;btn.textContent=closureMode?'確認全日暫停開放':'執行批次扣起'}
 }
+/* ===== 平日邀請碼 ===== */
+function inviteTypeText(type){return{week:'一星期不限次',once:'單次使用',twice:'2 次使用'}[type]||type}
+function inviteExpiryText(iso){if(!iso)return'—';const d=new Date(iso);return isNaN(d)?'—':dateKey(d)}
+function inviteAnnouncement(item){
+ const link=new URL('.',location.href).href;
+ return '🎉 BG Party Room 平日開放預約\n'
+ +'星期二至四 14:00–22:00 可以用邀請碼預約，星期五至日照常公開預約。\n'
+ +'邀請碼：'+item.code+'（'+inviteTypeText(item.type)+'，有效至 '+inviteExpiryText(item.expiresAt)+'）\n'
+ +'預約連結：'+link+'\n'
+ +'喺預約頁輸入邀請碼解鎖平日，再填返自己會員號碼預約。邀請碼請勿外傳，先到先得。';
+}
+async function copyText(text,btn,doneText){
+ try{await navigator.clipboard.writeText(text);const old=btn.textContent;btn.textContent=doneText||'已複製 ✓';setTimeout(()=>btn.textContent=old,2000)}
+ catch(e){prompt('複製以下文字：',text)}
+}
+function renderInviteCodes(){
+ const box=$('inviteList');
+ if(!inviteCodes.length){box.innerHTML='<p class="hint">暫時冇現行有效邀請碼。揀類型撳「生成邀請碼」就得。</p>';return}
+ box.innerHTML=inviteCodes.map(item=>{
+  const uses=item.type==='week'?'有效期內不限次':'剩餘 '+(item.usesLeft??'—')+' 次';
+  const bound=item.boundMemberId?'綁定會員 '+esc(item.boundMemberId):'冇綁定';
+  const note=item.note?'備註：'+esc(item.note):'';
+  return '<div class="invite-item"><div class="invite-top"><span class="invite-code">'+esc(item.code)+'</span><span class="badge b-time">'+esc(inviteTypeText(item.type))+'</span></div>'
+  +'<div class="invite-meta">'+esc(uses)+' · 有效至 '+esc(inviteExpiryText(item.expiresAt))+' · '+bound+(note?' · '+note:'')+(item.usedCount?' · 已用 '+esc(item.usedCount)+' 次':'')+'</div>'
+  +'<div class="invite-actions"><button class="btn btn-sm" type="button" data-invite-copy="'+esc(item.code)+'">複製邀請碼</button>'
+  +'<button class="btn btn-sm btn-green" type="button" data-invite-announce="'+esc(item.code)+'">複製 WhatsApp 公告</button>'
+  +'<button class="btn btn-sm btn-danger" type="button" data-invite-revoke="'+esc(item.code)+'">撤銷</button></div></div>';
+ }).join('');
+ box.querySelectorAll('[data-invite-copy]').forEach(btn=>btn.addEventListener('click',()=>copyText(btn.dataset.inviteCopy,btn)));
+ box.querySelectorAll('[data-invite-announce]').forEach(btn=>btn.addEventListener('click',()=>{
+  const item=inviteCodes.find(x=>x.code===btn.dataset.inviteAnnounce);
+  if(item)copyText(inviteAnnouncement(item),btn,'公告已複製 ✓');
+ }));
+ box.querySelectorAll('[data-invite-revoke]').forEach(btn=>btn.addEventListener('click',()=>revokeInviteCode(btn.dataset.inviteRevoke,btn)));
+}
+async function loadInviteCodes(){
+ try{
+  const{res,json}=await api('/admin/invite-codes',{method:'POST',body:JSON.stringify({action:'list'})});
+  if(!res.ok||json.status!=='success'||!Array.isArray(json.data))throw new Error(json.message||'載入邀請碼失敗');
+  inviteCodes=json.data;renderInviteCodes();
+ }catch(e){
+  if(authToken)$('inviteList').innerHTML='<p class="hint">邀請碼清單載入失敗，請撳「重新整理清單」再試。</p>';
+  console.error(e);
+ }
+}
+async function createInviteCode(){
+ const btn=$('inviteCreateBtn');btn.disabled=true;btn.textContent='生成中...';
+ try{
+  const{res,json}=await api('/admin/invite-codes',{method:'POST',body:JSON.stringify({
+   action:'create',type:$('inviteType').value,validDays:Number($('inviteValidDays').value),
+   boundMemberId:$('inviteBound').value.trim(),note:$('inviteNote').value.trim()
+  })});
+  if(!res.ok||json.status!=='success'||!json.data)throw new Error(json.message||'生成邀請碼失敗');
+  $('inviteBound').value='';$('inviteNote').value='';
+  showMsg('inviteMsg','邀請碼已生成：'+json.data.code+'（'+inviteTypeText(json.data.type)+'，有效至 '+inviteExpiryText(json.data.expiresAt)+'）。撳下面「複製 WhatsApp 公告」就可以貼去社群。','success',true);
+  await loadInviteCodes();
+ }catch(e){showMsg('inviteMsg',e.message||'生成邀請碼失敗，請重試。','error',true)}
+ finally{btn.disabled=false;btn.textContent='生成邀請碼'}
+}
+async function revokeInviteCode(code,btn){
+ if(!confirm('確定撤銷邀請碼「'+code+'」？撤銷後即刻唔可以用，已成功嘅預約唔受影響。'))return;
+ btn.disabled=true;
+ try{
+  const{res,json}=await api('/admin/invite-codes',{method:'POST',body:JSON.stringify({action:'revoke',code})});
+  if(!res.ok||json.status!=='success')throw new Error(json.message||'撤銷失敗');
+  showMsg('inviteMsg','邀請碼 '+code+' 已撤銷。');
+  await loadInviteCodes();
+ }catch(e){showMsg('inviteMsg',e.message||'撤銷失敗，請重試。','error');btn.disabled=false}
+}
 /* ===== 匯出 ===== */
 function exportExcel(){
  const from=$('exportFrom').value,to=$('exportTo').value;
@@ -520,7 +605,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-member-det
 document.querySelectorAll('[data-list-mode]').forEach(btn=>btn.addEventListener('click',()=>setListMode(btn.dataset.listMode)));
 ['searchText','filterFrom','filterTo','filterSource'].forEach(id=>$(id).addEventListener('input',renderTable));
 $('clearFilterBtn').addEventListener('click',()=>{$('searchText').value='';setListMode('future')});
-$('refreshBtn').addEventListener('click',loadBookings);
+$('refreshBtn').addEventListener('click',()=>{loadBookings();loadInviteCodes()});
 ['statsRange','statsFrom','statsTo','rankSearch'].forEach(id=>$(id).addEventListener('input',renderStats));
 document.querySelectorAll('[data-rank-sort]').forEach(btn=>btn.addEventListener('click',()=>{const key=btn.dataset.rankSort;if(rankSort.key===key)rankSort.dir*=-1;else rankSort={key,dir:-1};renderStats()}));
 $('internalStaffFilter').addEventListener('change',renderInternalList);
@@ -529,6 +614,7 @@ $('internalPrev').addEventListener('click',()=>changeInternalMonth(-1));$('inter
 $('internalDuration').addEventListener('change',renderInternalSlots);$('internalSubmitBtn').addEventListener('click',submitInternal);
 document.querySelectorAll('[data-closure-preset]').forEach(btn=>btn.addEventListener('click',()=>applyClosurePreset(btn.dataset.closurePreset)));
 document.querySelectorAll('[data-weekday-preset]').forEach(btn=>btn.addEventListener('click',()=>applyWeekdayPreset(Number(btn.dataset.weekdayPreset))));
+$('inviteCreateBtn').addEventListener('click',createInviteCode);$('inviteRefreshBtn').addEventListener('click',loadInviteCodes);
 $('batchFrom').addEventListener('change',()=>{if(closureMode)$('batchTo').value=$('batchFrom').value});$('batchFullDay').addEventListener('change',syncBatchTimes);$('batchBtn').addEventListener('click',handleBatchBlock);$('exportBtn').addEventListener('click',exportExcel);
 buildBatchDays();syncBatchTimes();
 const now=new Date();$('exportFrom').value=dateKey(new Date(now.getFullYear(),now.getMonth(),1));$('exportTo').value=dateKey(new Date(now.getFullYear(),now.getMonth()+1,0));
